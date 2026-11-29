@@ -44,3 +44,13 @@
 .ps-modal-shell .ps-desc-input:disabled{opacity:1;color:#929dad}
 @media(max-width:900px){.ps-prompt-list{grid-template-columns:1fr}.ps-list-panel{padding:16px}.ps-modal-backdrop{padding:8px}.ps-modal-shell{width:100%;max-height:96vh}.ps-modal-shell .ps-editor-pane{height:calc(96vh - 48px);max-height:calc(96vh - 48px)}}
 @media(max-width:620px){.ps-prompt-row{gap:8px;padding:11px 9px}.ps-prompt-state{display:none}.ps-prompt-copy small{white-space:normal}.ps-modal-shell .ps-title-input,.ps-modal-shell .ps-desc-input{width:70vw}.ps-modal-shell .ps-editor-head{padding:12px}.ps-modal-shell .ps-assist-rail{display:none}}
+
+.ps-contract-collapse{display:block;border:1px solid #e7ebf2;border-radius:8px;background:#fbfcfe;margin-bottom:12px;min-width:0}
+.ps-contract-collapse>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:7px;padding:12px;color:#63739a;font-size:9px;font-weight:650}
+.ps-contract-collapse>summary::-webkit-details-marker{display:none}
+.ps-contract-collapse>summary:after{content:"展开";margin-left:auto;color:#9aa5b5;font-size:8px;font-weight:500}
+.ps-contract-collapse[open]>summary:after{content:"收起"}
+.ps-contract-collapse>section.ps-contract{border:0;border-top:1px solid #edf0f4;border-radius:0;margin:0;background:transparent}
+.ps-contract-collapse>section.ps-contract>.ps-section-head{display:none}
+.ps-output-collapse{background:#fff}
+.ps-output-collapse>section.ps-output-contract{padding:0 12px 10px}
