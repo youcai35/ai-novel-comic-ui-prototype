@@ -4,7 +4,7 @@ import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleAlert, 
 import type { CapabilitySection } from "./capabilityData";
 import "./CapabilityWorkspaceRedesigned.css";
 import ModelWorkspace from "./ModelWorkspace";
-import PromptStudio from "./PromptStudio";
+import PromptStudio from "./PromptStudioV2";
 
 type Kind = Exclude<CapabilitySection, "overview" | "diagnostics">;
 type Props = { section: CapabilitySection; onSectionChange: (s: CapabilitySection) => void; onNavigate: (w: "business" | "capability" | "tasks") => void; externalQuery?: string; scenario?: any; onScenarioChange?: (s: any) => void };

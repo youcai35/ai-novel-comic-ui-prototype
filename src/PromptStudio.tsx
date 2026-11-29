@@ -6,7 +6,7 @@ type T={id:string;name:string;desc:string;goal:string;role:string;task:string;ru
 type S={id:string;name:string;icon:any;note:string;tasks:T[]};
 const f=(name:string,type:string,required:boolean,source:string):F=>({name,type,required,source});
 const t=(id:string,name:string,desc:string,goal:string,role:string,task:string,rules:string[],inputs:F[],outputs:F[]):T=>({id,name,desc,goal,role,task,rules,inputs,outputs});
-const stages:S[]=[
+export const stages:S[]=[
 {id:"source",name:"原著理解",icon:BookOpen,note:"从原著形成可确认的分析成果",tasks:[
 t("novel-analysis","整本原著分析","提炼故事、人物、情节与改编风险","基于完整原著形成准确、全面、可供改编规划使用的分析成果。","资深文学分析师与漫剧改编顾问","通读原著，梳理故事主线与核心主题；识别人物及关系；提炼关键情节；识别改编风险。",["所有结论必须以原著内容为依据，不凭空补充事实。","区分原文事实、合理推断和未知信息。","人物别名应合理归并，不得错误合并不同人物。","情节要点按原著顺序组织，保留关键因果关系。"],[f("novel_version.content","String",true,"原著版本 · 完整正文"),f("novel_version.metadata","Object",true,"原著版本 · 版本信息"),f("project.context","Object",true,"项目系统上下文")],[f("summary","String",true,"故事概述"),f("characters","Array<CharacterAnalysis>",true,"人物档案集合"),f("plot_points","Array<PlotPoint>",true,"有序情节要点"),f("adaptation_risks","Array<AdaptationRisk>",true,"改编风险与建议")])
 ]},
