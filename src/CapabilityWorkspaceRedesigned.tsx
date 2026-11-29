@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleAlert, Eye, FileText, GitBranch, Layers3, Plus, Play, Save, Search, ShieldCheck, Zap } from "lucide-react";
 import type { CapabilitySection } from "./capabilityData";
 import "./CapabilityWorkspaceRedesigned.css";
@@ -30,7 +31,7 @@ const steps = [
  ["解析并检查结果","Rule","解析剧本结构，检查必需字段与明确业务约束"],
  ["交付剧本草稿","业务输出","交给业务页面供用户编辑、确认和保存"]
 ] as const;
-function Field({label,children,hint}:{label:string;children:React.ReactNode;hint?:string}){return <label className="cr-field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</label>}
+function Field({label,children,hint}:{label:string;children:ReactNode;hint?:string}){return <label className="cr-field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</label>}
 function Input({value,onChange,placeholder=""}:{value:string;onChange:(v:string)=>void;placeholder?:string}){return <input value={value} placeholder={placeholder} onChange={e=>onChange(e.target.value)}/>}
 function Select({value,onChange,options}:{value:string;onChange:(v:string)=>void;options:string[]}){return <select value={value} onChange={e=>onChange(e.target.value)}>{options.map(x=><option key={x}>{x}</option>)}</select>}
 export default function CapabilityWorkspaceRedesigned({section,onSectionChange,onNavigate,externalQuery=""}:Props){
