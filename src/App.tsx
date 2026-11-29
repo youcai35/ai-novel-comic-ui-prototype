@@ -8,7 +8,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import ProjectWorkspace from "./ProjectWorkspace";
 import ProductionStages from "./ProductionStages";
-import CapabilityWorkspace from "./CapabilityWorkspace";
+import CapabilityWorkspace from "./CapabilityWorkspaceRedesigned";
 import { LedgerFrame, LedgerStatus } from "./LedgerFrame";
 import {
   KIND_META, SCENARIO_LABEL, SCENARIO_ORDER, SECTION_TITLE,
