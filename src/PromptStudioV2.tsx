@@ -64,7 +64,7 @@ export default function PromptStudio() {
     else if(selected?.id.startsWith("custom-"))setCustom(p=>({...p,[stageId]:(p[stageId]??[]).map(x=>x.id===id?draft:x)}));
     setSaved(true);setNotice("草稿已保存到当前原型会话（Mock）。");setIsNew(false);setSelected({...({id,name:draft.name,desc:draft.desc,role:"",goal:"",task:"",rules:[],inputs:draft.inputs,outputs:draft.outputs} as PromptTask)});
   };
-  const publish=()=>{if(!name.trim()){setNotice("请先填写提示词名称。");return;}setSaved(true);setNotice("模拟发布检查通过；未连接真实模型或后端。");};
+  const publish=()=>{if(!name.trim()){setNotice("请先填写提示词名称。");return;}const id=selected?.id??`custom-${stageId}-${Date.now()}`;const published:Draft={id,name:name.trim(),desc:desc.trim(),body,status:"已发布",inputs:selected?.inputs??[],outputs:selected?.outputs??[],sourceTask:selected??undefined};setDrafts(p=>({...p,[id]:published}));if(isNew)setCustom(p=>({...p,[stageId]:[...(p[stageId]??[]),published]}));else if(selected?.id.startsWith("custom-"))setCustom(p=>({...p,[stageId]:(p[stageId]??[]).map(x=>x.id===id?published:x)}));setSaved(true);setIsNew(false);setSelected({id,name:published.name,desc:published.desc,role:"",goal:"",task:"",rules:[],inputs:published.inputs,outputs:published.outputs} as PromptTask);setNotice("模拟发布完成；列表状态已更新为已发布。未连接真实模型或后端。");};
   const ask=()=>{if(!chatInput.trim())return;setChat(p=>[...p,`你的问题：${chatInput.trim()}`,"建议把这项要求融入完整 Prompt 的相关段落中，而不是新增一个必须填写的表单字段。请结合业务结果和输出契约检查是否需要补充。"]);setChatInput("");setNotice("AI 专业建议为预设 Mock 内容。");};
   const switchStage=(id:string)=>{setStageId(id);setSelected(null);setIsNew(false);setNotice(`已切换到「${stageLabel(id)}」阶段。`);};
   const close=()=>{setSelected(null);setIsNew(false);};
