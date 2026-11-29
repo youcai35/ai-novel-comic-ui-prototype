@@ -55,7 +55,7 @@ export default function CapabilityWorkspaceRedesigned({section,onSectionChange,o
    <div className="cr-callout"><Zap size={16}/><div><b>Skill 是一项可复用的业务能力</b><p>在这里说明它能完成什么、需要哪些资料、应遵循什么要求，以及会交付什么结果。具体步骤调度由 Workflow 负责，不在 Skill 中编排。</p></div></div>
    <div className="cr-grid">
     <Field label="能力名称"><Input value={v.name||""} onChange={x=>set("name",x)}/></Field>
-    <Field label="适用业务阶段"><Select value={v.scene||"剧本创作"} onChange={x=>set("scene",x)}/></Field>
+    <Field label="适用业务阶段"><Select value={v.scene||"剧本创作"} onChange={x=>set("scene",x)} options={["原著理解","改编规划","剧本创作","视觉资产","分镜生产","视觉生成","审核交付"]}/></Field>
     <Field label="能力用途" hint="用业务语言说明解决什么问题、适合什么场景。"><textarea className="cr-textarea" rows={3} value={v.description||"根据已确认的改编规划，生成指定集数的剧本草稿。"} onChange={e=>set("description",e.target.value)}/></Field>
     <Field label="执行要求" hint="填写需要遵循的原则、质量要求和注意事项；无需拆分为步骤。"><textarea className="cr-textarea" rows={5} value={v.guidance||"遵循已确认的人物设定和剧情规划；保持人物行为与前序剧情连续；按照剧本结构输出场景、动作和对白。"} onChange={e=>set("guidance",e.target.value)}/></Field>
    </div>
