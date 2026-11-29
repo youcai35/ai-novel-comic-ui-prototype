@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { ArrowLeft, Check, ChevronRight, CircleAlert, Clock3, FilePlus2, History, Play, Plus, Save, Search, ShieldCheck, X } from "lucide-react";
 import "./RuleWorkspace.css";
 
@@ -61,7 +62,7 @@ const initialRules: Rule[] = [
   },
 ];
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <label className="rw-field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
@@ -128,8 +129,8 @@ export default function RuleWorkspace() {
       return;
     }
     const old = rules.find((rule) => rule.id === draft.id);
-    const currentNumber = old?.versions.length ? Number(old.version.replace(/[^0-9]/g, "")) || old.versions.length : 0;
-    const nextVersion = `V${currentNumber + 1}.0`;
+    const currentVersion = old?.version.match(/^V(\\d+)\\.(\\d+)$/);
+    const nextVersion = currentVersion ? `V${currentVersion[1]}.${Number(currentVersion[2]) + 1}` : "V1.0";
     const versionRecord: RuleVersion = { version: nextVersion, status: "当前发布", date: "刚刚", summary: "发布新的规则版本" };
     const versions = [
       versionRecord,
