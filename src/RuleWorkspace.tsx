@@ -228,7 +228,7 @@ export default function RuleWorkspace() {
             </div>
           </section>
           <section className="rw-form-section"><div className="rw-section-heading"><span>02</span><div><h3>检查要求</h3><p>选择一项完整的质量检查要求，平台会按对应要求执行检查。</p></div></div>
-            <Field label="质量检查要求" hint="选择一项完整的检查要求，不需要自行组合检查项目和判断条件。">
+            <Field label="质量检查要求" hint="选择一项完整的检查要求，平台会自动执行对应检查。">
               <select value={draft.checkItem} onChange={(event) => {
                 const item = qualityChecks.find((check) => check.name === event.target.value);
                 if (item) {
