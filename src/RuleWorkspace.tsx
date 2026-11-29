@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, Check, ChevronRight, CircleAlert, Clock3, FilePlus2, History, Play, Plus, Save, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, CircleAlert, History, Play, Plus, Save, Search, ShieldCheck, X } from "lucide-react";
 import "./RuleWorkspace.css";
 
 type RuleStatus = "已发布" | "草稿";
@@ -129,7 +129,7 @@ export default function RuleWorkspace() {
       return;
     }
     const old = rules.find((rule) => rule.id === draft.id);
-    const currentVersion = old?.version.match(/^V(\\d+)\\.(\\d+)$/);
+    const currentVersion = old?.version.match(/^V(\d+)\.(\d+)$/);
     const nextVersion = currentVersion ? `V${currentVersion[1]}.${Number(currentVersion[2]) + 1}` : "V1.0";
     const versionRecord: RuleVersion = { version: nextVersion, status: "当前发布", date: "刚刚", summary: "发布新的规则版本" };
     const versions = [
