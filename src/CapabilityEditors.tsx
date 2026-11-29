@@ -70,7 +70,7 @@ function Inspector({ item, kind, versions, issues, actions }: {
 }) {
   const [tab, setTab] = useState<"config" | "versions" | "refs" | "check">("config");
   const configLabel: Record<CapabilityKind, string> = {
-    prompt: "变量", rule: "事实", model: "Profile", skill: "依赖", context: "结构", dependency: "节点",
+    prompt: "变量", rule: "事实", model: "Profile", skill: "关联", context: "结构", dependency: "节点",
   };
   return (
     <aside className="cw-pane cw-inspector-pane">
@@ -125,12 +125,12 @@ function Inspector({ item, kind, versions, issues, actions }: {
             )}
             {kind === "skill" && (
               <>
-                <div className="cw-inspector-title"><strong>依赖能力</strong><span>{item.dependsOn?.length || 0} 项</span></div>
+                <div className="cw-inspector-title"><strong>关联能力</strong><span>{item.dependsOn?.length || 0} 项</span></div>
                 {(item.dependsOn || []).map((d) => (
                   <button className="cw-link-row" key={d} onClick={() => actions.goto("dependency", d)}><Link2 size={13} />{d}</button>
                 ))}
-                {(item.dependsOn || []).length === 0 && <p className="cw-hint">当前技能没有上游依赖。</p>}
-                <button className="cw-btn wide" onClick={() => actions.goto("dependency")}><GitBranch size={14} /> 在关系图中查看</button>
+                {(item.dependsOn || []).length === 0 && <p className="cw-hint">当前 Skill 尚未关联其他能力。</p>}
+                <button className="cw-btn wide" onClick={() => actions.goto("dependency")}><GitBranch size={14} /> 查看能力关系</button>
               </>
             )}
             {kind === "context" && (
