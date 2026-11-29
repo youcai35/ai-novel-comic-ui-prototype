@@ -57,7 +57,7 @@ const defaultPrompt = (stage: Stage): StagePrompt => {
 
 export default function PromptStudio() {
  const [stageId,setStageId]=useState("source");
- const stage=stages.find(x=>x.id===stageId)!;
+ const stage=stages.find(x=>x.id===stageId) ?? ({ id: "delivery", name: "审核交付", note: "审核交付阶段暂不配置 AI 审核 Prompt" } as Stage);
  const [prompts,setPrompts]=useState<Record<string,StagePrompt>>(()=>Object.fromEntries(stages.filter(s=>s.id!=="delivery").map(s=>[s.id,defaultPrompt(s)])));
  const [editorOpen,setEditorOpen]=useState(false);
  const [name,setName]=useState("");
@@ -101,7 +101,7 @@ export default function PromptStudio() {
   <div className="ps2-notice"><Check size={13}/>{notice}</div>
   <div className="ps2-principle"><ShieldCheck size={17}/><span><b>阶段目标优先</b> 各业务阶段独立；一个阶段一份 Prompt，不固化阶段内部步骤。输入材料与输出契约由业务系统定义。</span></div>
   <nav className="ps2-stage-tabs" aria-label="业务阶段">
-   {stages.map(s=><button key={s.id} className={stageId===s.id?"active":""} onClick={()=>switchStage(s.id)}>{s.name}<small>{s.id==="delivery"?"暂不配置":"1 个 Prompt"}</small></button>)}
+   {stages.map(s=><button key={s.id} className={stageId===s.id?"active":""} onClick={()=>switchStage(s.id)}>{s.name}<small>1 个 Prompt</small></button>)}<button className={stageId==="delivery"?"active":""} onClick={()=>switchStage("delivery")}>审核交付<small>暂不配置</small></button>
   </nav>
   <section className="ps2-stage-panel">
    <div className="ps2-stage-heading"><div><span className="ps2-kicker">BUSINESS STAGE / {stage.name.toUpperCase()}</span><h3>{stage.name}</h3><p>{stage.note}。本阶段独立完成自身业务目标，不自动触发其他阶段。</p></div><span className="ps2-count">{stage.id==="delivery"?"暂不配置 AI 审核":"阶段级 Prompt"}</span></div>
