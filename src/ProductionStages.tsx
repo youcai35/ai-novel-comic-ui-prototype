@@ -1,0 +1,486 @@
+
+import React, { useMemo, useState } from "react";
+import "./ProductionStages.css";
+
+type StageKey = "source" | "adaptation" | "script" | "assets" | "storyboard" | "generation" | "delivery";
+
+type StageDefinition = {
+  key: StageKey;
+  name: string;
+  subtitle: string;
+  icon: string;
+};
+
+const stageDefinitions: StageDefinition[] = [
+  { key: "source", name: "原著理解", subtitle: "导入原著，建立故事认知", icon: "◈" },
+  { key: "adaptation", name: "改编规划", subtitle: "确定方向，规划故事结构", icon: "⌘" },
+  { key: "script", name: "剧本创作", subtitle: "创作、编辑与管理剧本", icon: "▤" },
+  { key: "assets", name: "视觉资产", subtitle: "建立角色、场景与道具资产", icon: "◇" },
+  { key: "storyboard", name: "分镜生产", subtitle: "将剧本转化为镜头设计", icon: "▦" },
+  { key: "generation", name: "视觉生成", subtitle: "生成与管理画面和视频", icon: "✳" },
+  { key: "delivery", name: "审核交付", subtitle: "质量审核与成品交付", icon: "✓" },
+];
+
+const episodes = [
+  { id: "ep01", name: "第 01 集", title: "雨夜来客", status: "已完成", words: 2860 },
+  { id: "ep02", name: "第 02 集", title: "旧城迷局", status: "已完成", words: 3120 },
+  { id: "ep03", name: "第 03 集", title: "长夜初醒", status: "创作中", words: 2480 },
+  { id: "ep04", name: "第 04 集", title: "暗流涌动", status: "待开始", words: 0 },
+];
+
+const sourceChapters = [
+  { name: "第一章 雨夜", detail: "主角登场 · 核心冲突建立", count: "3,240 字" },
+  { name: "第二章 旧城", detail: "世界观展开 · 关键人物出现", count: "4,180 字" },
+  { name: "第三章 来信", detail: "悬念推进 · 主线线索出现", count: "3,860 字" },
+  { name: "第四章 暗巷", detail: "冲突升级 · 人物关系变化", count: "4,520 字" },
+];
+
+const characters = [
+  { name: "沈知夜", role: "主角", description: "身世成谜的年轻调查者", color: "navy", version: "V3" },
+  { name: "林晚", role: "重要角色", description: "掌握旧城秘密的记者", color: "rose", version: "V2" },
+  { name: "顾长川", role: "对立角色", description: "旧城商会的实际掌控者", color: "olive", version: "V1" },
+];
+
+const scenes = [
+  { name: "旧城街巷", type: "外景", description: "潮湿、狭窄、充满年代感" },
+  { name: "旧书店", type: "内景", description: "木质陈设、暖色灯光" },
+  { name: "天台", type: "外景", description: "城市夜景、冷色调" },
+];
+
+const props = [
+  { name: "旧铜钥匙", description: "推动主线的重要线索道具", version: "V2" },
+  { name: "黑色怀表", description: "角色随身物品", version: "V1" },
+  { name: "匿名信件", description: "触发故事转折的关键物件", version: "V1" },
+];
+
+const shots = [
+  { id: "S01", scene: "旧城街巷", size: "远景", camera: "缓慢推进", duration: "4s", description: "雨夜中的旧城街巷，远处一盏路灯闪烁" },
+  { id: "S02", scene: "旧城街巷", size: "中景", camera: "跟随镜头", duration: "3s", description: "沈知夜撑伞走入街巷，脚步逐渐停下" },
+  { id: "S03", scene: "旧书店", size: "特写", camera: "固定镜头", duration: "2s", description: "桌面上的旧铜钥匙被雨水打湿" },
+  { id: "S04", scene: "旧书店", size: "近景", camera: "轻微推近", duration: "4s", description: "沈知夜拿起钥匙，神情发生变化" },
+];
+
+const mockJobs = [
+  { id: "GEN-0281", type: "图片生成", object: "S01 · 旧城街巷", model: "Illustration Pro", status: "已完成", time: "09:32" },
+  { id: "GEN-0280", type: "视频生成", object: "S02 · 人物入场", model: "Motion Studio", status: "运行中", time: "09:26" },
+  { id: "GEN-0279", type: "图片生成", object: "沈知夜 · 角色设定", model: "Illustration Pro", status: "失败", time: "昨天 18:42" },
+];
+
+const reviews = [
+  { id: "R-001", title: "角色形象一致性", target: "第 03 集 · 镜头 S04", level: "重要", status: "待处理" },
+  { id: "R-002", title: "镜头衔接需要调整", target: "第 03 集 · 镜头 S08", level: "一般", status: "待处理" },
+  { id: "R-003", title: "字幕安全区域检查", target: "第 02 集 · 成片", level: "提示", status: "已解决" },
+];
+
+function Badge({ children, tone = "neutral" }: { children: React.ReactNode; tone?: string }) {
+  return <span className={`ps-badge ${tone}`}>{children}</span>;
+}
+
+function Panel({
+  title,
+  eyebrow,
+  action,
+  children,
+  className = "",
+}: {
+  title: string;
+  eyebrow?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`ps-panel ${className}`}>
+      <div className="ps-panel-head">
+        <div>
+          {eyebrow && <div className="ps-eyebrow">{eyebrow}</div>}
+          <h3>{title}</h3>
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function EmptyState({ title, description, action, onAction }: { title: string; description: string; action?: string; onAction?: () => void }) {
+  return (
+    <div className="ps-empty">
+      <div className="ps-empty-icon">◇</div>
+      <b>{title}</b>
+      <p>{description}</p>
+      {action && <button className="ps-button primary" onClick={onAction}>{action}</button>}
+    </div>
+  );
+}
+
+type NavTarget = "business" | "capability" | "tasks";
+
+export default function ProductionStages({
+  stage = "source",
+  projectName = "长夜行",
+  onStageChange,
+  onBack,
+  onNavigate,
+}: {
+  stage?: StageKey;
+  projectName?: string;
+  onStageChange?: (key: StageKey) => void;
+  onBack?: () => void;
+  onNavigate?: (target: NavTarget) => void;
+}) {
+  const setStage = (next: StageKey) => onStageChange?.(next);
+  const [episode, setEpisode] = useState("ep03");
+  const [selectedChapter, setSelectedChapter] = useState(0);
+  const [assetTab, setAssetTab] = useState("角色");
+  const [selectedAsset, setSelectedAsset] = useState("沈知夜");
+  const [selectedShot, setSelectedShot] = useState("S01");
+  const [selectedJob, setSelectedJob] = useState("GEN-0281");
+  const [selectedReview, setSelectedReview] = useState("R-001");
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const [reviewStatuses, setReviewStatuses] = useState<Record<string, string>>(
+    () => Object.fromEntries(reviews.map((item) => [item.id, item.status]))
+  );
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("全部");
+  const [notice, setNotice] = useState("");
+  const [editorText, setEditorText] = useState(
+    "场景：旧城街巷 · 夜 · 外\n\n雨水沿着屋檐不断落下。远处的路灯忽明忽暗。\n\n沈知夜撑着黑伞，缓缓走进巷子。他停下脚步，低头看向地面上的一封信。\n\n沈知夜（低声）：你还是来了。\n\n巷子深处，没有人回应。"
+  );
+  const [prompt, setPrompt] = useState(
+    "电影感构图，雨夜中的旧城街巷，潮湿石板路，昏黄路灯，冷暖色调对比，东方悬疑氛围，精细环境细节"
+  );
+  const [showModal, setShowModal] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+
+  const current = stageDefinitions.find((item) => item.key === stage)!;
+  const currentEpisode = episodes.find((item) => item.id === episode)!;
+  const filteredChapters = sourceChapters.filter((item) =>
+    `${item.name}${item.detail}`.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const filteredJobs = mockJobs.filter((job) => {
+    const matchFilter = filter === "全部" || job.status === filter;
+    const matchSearch = `${job.id}${job.object}${job.type}`.toLowerCase().includes(search.toLowerCase());
+    return matchFilter && matchSearch;
+  });
+
+  const openModal = (title: string) => {
+    setModalTitle(title);
+    setShowModal(true);
+  };
+
+  const announce = (message: string) => {
+    setNotice(message);
+    window.setTimeout(() => setNotice(""), 2800);
+  };
+
+  const changeStage = (next: StageKey) => {
+    setStage(next);
+    setSearch("");
+    setFilter("全部");
+    setNotice("");
+  };
+
+  const renderSource = () => (
+    <>
+      <div className="ps-summary-grid">
+        <div className="ps-summary-card"><span>原著资料</span><b>1 份</b><small>已导入完整原著</small></div>
+        <div className="ps-summary-card"><span>章节数量</span><b>86 章</b><small>已完成章节解析</small></div>
+        <div className="ps-summary-card"><span>人物档案</span><b>18 位</b><small>核心人物已提取</small></div>
+        <div className="ps-summary-card"><span>理解成果</span><b>6 项</b><small>可用于改编规划</small></div>
+      </div>
+
+      <div className="ps-two-col">
+        <Panel title="原著资料" eyebrow="SOURCE MATERIAL" action={<button className="ps-button" onClick={() => openModal("导入原著材料")}>＋ 导入材料</button>}>
+          <div className="ps-source-file">
+            <div className="ps-file-icon">文</div>
+            <div className="ps-file-info"><b>长夜行_原著全文.docx</b><small>DOCX · 2.8 MB · 已完成解析</small></div>
+            <Badge tone="success">解析完成</Badge>
+            <button className="ps-more" onClick={() => openModal("原著资料详情")}>···</button>
+          </div>
+          <div className="ps-file-progress"><span style={{ width: "100%" }} /></div>
+          <div className="ps-muted-line">导入时间：2026-11-27 14:32　·　最近解析：今天 08:45</div>
+        </Panel>
+
+        <Panel title="理解成果概览" eyebrow="UNDERSTANDING OUTPUTS">
+          <div className="ps-result-list">
+            {["故事梗概", "世界观设定", "核心人物档案", "人物关系图谱", "核心冲突", "关键情节线索"].map((item, index) => (
+              <button key={item} className="ps-result-row" onClick={() => openModal(item)}>
+                <span className="ps-result-index">{String(index + 1).padStart(2, "0")}</span>
+                <b>{item}</b>
+                <Badge tone="success">已生成</Badge>
+                <span className="ps-arrow">›</span>
+              </button>
+            ))}
+          </div>
+        </Panel>
+      </div>
+
+      <Panel title="原著章节结构" eyebrow="CHAPTER STRUCTURE" action={<input className="ps-search" placeholder="搜索章节..." value={search} onChange={(e) => setSearch(e.target.value)} />}>
+        <div className="ps-chapter-layout">
+          <div className="ps-chapter-list">
+            {filteredChapters.map((chapter) => {
+              const index = sourceChapters.indexOf(chapter);
+              return (
+                <button key={chapter.name} className={`ps-chapter-item ${selectedChapter === index ? "active" : ""}`} onClick={() => setSelectedChapter(index)}>
+                  <b>{chapter.name}</b><small>{chapter.detail}</small><span>{chapter.count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="ps-chapter-detail">
+            <div className="ps-detail-top"><Badge tone="info">章节内容预览</Badge><span>原著 · {sourceChapters[selectedChapter]?.name}</span></div>
+            <h4>{sourceChapters[selectedChapter]?.name}</h4>
+            <p>夜色渐深，旧城的街巷被雨水浸透。街角的灯光忽明忽暗，远处传来钟声。沈知夜站在巷口，望着那扇多年未曾开启的门。</p>
+            <p>他知道，今晚之后，一切都将不同。</p>
+            <div className="ps-insight"><b>内容理解提示</b><p>本段承担主角登场与悬念建立的叙事功能，可作为第一集开场的重要素材。</p></div>
+          </div>
+        </div>
+      </Panel>
+    </>
+  );
+
+  const renderAdaptation = () => (
+    <>
+      <div className="ps-subnav">
+        {["改编定位", "故事设定", "角色关系", "分集规划"].map((item, index) => <button key={item} className={filter === item || (filter === "全部" && index === 0) ? "active" : ""} onClick={() => setFilter(item)}>{item}</button>)}
+        <span className="ps-version">当前规划版本：<b>V2</b></span>
+      </div>
+      <div className="ps-two-col">
+        <Panel title="改编定位" eyebrow="ADAPTATION DIRECTION" action={<Badge tone="success">已保存</Badge>}>
+          <div className="ps-form-grid">
+            <label>作品类型<input defaultValue="东方悬疑 · 奇幻" /></label>
+            <label>目标受众<input defaultValue="18–35 岁泛二次元用户" /></label>
+            <label>内容形式<select defaultValue="竖屏动态漫"><option>竖屏动态漫</option><option>横屏漫剧</option></select></label>
+            <label>计划集数<input defaultValue="24 集" /></label>
+          </div>
+          <label className="ps-field-full">改编核心方向<textarea defaultValue="保留原著悬疑主线与人物关系，以更紧凑的视觉叙事强化开篇冲突，突出主角的身份谜团。" /></label>
+        </Panel>
+        <Panel title="改编原则" eyebrow="CREATIVE PRINCIPLES">
+          {["保留原著核心人物动机", "强化前 3 集的故事钩子", "每集设置明确的戏剧冲突", "控制支线数量，突出主线", "保持世界观规则前后一致"].map((item, index) => <div className="ps-check-row" key={item}><span className="ps-check">✓</span><span>{item}</span><small>原则 {index + 1}</small></div>)}
+        </Panel>
+      </div>
+      <Panel title="分集规划" eyebrow="EPISODE OUTLINE" action={<button className="ps-button primary" onClick={() => openModal("新增分集规划")}>＋ 新增分集</button>}>
+        <div className="ps-table-wrap">
+          <table className="ps-table"><thead><tr><th>集数</th><th>标题</th><th>核心事件</th><th>结尾钩子</th><th>状态</th><th /></tr></thead><tbody>
+            {episodes.map((item, index) => <tr key={item.id}><td>{item.name}</td><td><b>{["雨夜来客", "旧城迷局", "长夜初醒", "暗流涌动"][index]}</b></td><td>{["主角收到匿名信件", "调查旧城失踪事件", "发现钥匙隐藏秘密", "对立人物正式登场"][index]}</td><td>{["门后出现陌生人", "线索指向旧书店", "信件署名竟是自己", "身份被当面揭穿"][index]}</td><td><Badge tone={index < 2 ? "success" : index === 2 ? "info" : "neutral"}>{index < 2 ? "已确认" : index === 2 ? "待确认" : "草稿"}</Badge></td><td><button className="ps-link" onClick={() => openModal(`${item.name}规划详情`)}>编辑</button></td></tr>)}
+          </tbody></table>
+        </div>
+      </Panel>
+    </>
+  );
+
+  const renderScript = () => (
+    <>
+      <div className="ps-script-toolbar">
+        <div className="ps-episode-tabs">
+          {episodes.map((item) => <button key={item.id} className={episode === item.id ? "active" : ""} onClick={() => setEpisode(item.id)}>{item.name}</button>)}
+        </div>
+        <div className="ps-toolbar-actions"><Badge tone="success">自动保存 · 模拟</Badge><button className="ps-button" onClick={() => openModal("剧本版本历史")}>版本历史</button><button className="ps-button primary" onClick={() => announce("剧本已保存（模拟）")}>保存版本</button></div>
+      </div>
+      <div className="ps-script-layout">
+        <Panel title="场景结构" eyebrow="SCENE OUTLINE" className="ps-scene-panel">
+          {["01 · 旧城街巷 · 夜 · 外", "02 · 旧书店 · 夜 · 内", "03 · 天台 · 夜 · 外", "04 · 旧书店 · 日 · 内"].map((item, index) => <button key={item} className={`ps-scene-item ${sceneIndex === index ? "active" : ""}`} onClick={() => { setSceneIndex(index); announce(`已选择场景 ${index + 1}`); }}><span>{String(index + 1).padStart(2, "0")}</span><b>{item}</b><small>{[4, 3, 2, 5][index]} 个镜头建议</small></button>)}
+          <button className="ps-add-row" onClick={() => openModal("新增剧本场景")}>＋ 添加场景</button>
+        </Panel>
+        <Panel title={`${currentEpisode.name} · ${currentEpisode.title}`} eyebrow="SCRIPT EDITOR" className="ps-editor-panel" action={<span className="ps-word-count">约 {editorText.length} 字</span>}>
+          <div className="ps-editor-toolbar"><button onClick={() => announce("标题样式已应用（模拟）")}>标题</button><button onClick={() => announce("场景格式已应用（模拟）")}>场景</button><button onClick={() => announce("对白格式已应用（模拟）")}>对白</button><button onClick={() => announce("动作格式已应用（模拟）")}>动作</button><span /><button onClick={() => announce("已打开编辑辅助（模拟）")}>✦ 写作辅助</button></div>
+          <textarea className="ps-script-editor" value={editorText} onChange={(e) => setEditorText(e.target.value)} />
+          <div className="ps-editor-foot"><span>最后编辑：今天 09:12</span><span>当前版本 V2 · 未连接真实保存服务</span></div>
+        </Panel>
+        <Panel title="创作辅助" eyebrow="WRITING ASSISTANT" className="ps-assistant-panel">
+          <div className="ps-assistant-intro"><span>✦</span><div><b>剧本创作助手</b><small>基于当前场景提供辅助建议</small></div></div>
+          <div className="ps-suggestion"><b>场景衔接</b><p>建议在人物进入旧书店前增加一个环境镜头，建立空间关系。</p><button className="ps-link" onClick={() => announce("建议已加入编辑区（模拟）")}>采用建议</button></div>
+          <div className="ps-suggestion"><b>人物对白</b><p>当前对白较短，可以通过动作和停顿增强悬疑氛围。</p><button className="ps-link" onClick={() => announce("对白建议已查看（模拟）")}>查看建议</button></div>
+          <div className="ps-assistant-note">建议内容为模拟数据，不会自动改写剧本。</div>
+        </Panel>
+      </div>
+    </>
+  );
+
+  const renderAssets = () => {
+    const assetItems = assetTab === "角色" ? characters : assetTab === "场景" ? scenes : props;
+    return (
+      <>
+        <div className="ps-summary-grid">
+          <div className="ps-summary-card"><span>角色资产</span><b>18</b><small>3 个核心角色</small></div>
+          <div className="ps-summary-card"><span>场景资产</span><b>26</b><small>主要场景已整理</small></div>
+          <div className="ps-summary-card"><span>道具资产</span><b>42</b><small>关键道具已标记</small></div>
+          <div className="ps-summary-card"><span>待确认版本</span><b>3</b><small>需要人工检查</small></div>
+        </div>
+        <div className="ps-asset-layout">
+          <Panel title="资产分类" eyebrow="ASSET LIBRARY" className="ps-asset-categories">
+            {["角色", "场景", "道具"].map((item) => <button key={item} className={`ps-category ${assetTab === item ? "active" : ""}`} onClick={() => { setAssetTab(item); setSelectedAsset(item === "角色" ? "沈知夜" : item === "场景" ? "旧城街巷" : "旧铜钥匙"); }}><span>{item === "角色" ? "♙" : item === "场景" ? "▧" : "◇"}</span><b>{item}</b><small>{item === "角色" ? "18 项" : item === "场景" ? "26 项" : "42 项"}</small></button>)}
+          </Panel>
+          <Panel title={`${assetTab}资产`} eyebrow="ASSET COLLECTION" action={<button className="ps-button primary" onClick={() => openModal(`新增${assetTab}资产`)}>＋ 新增资产</button>} className="ps-asset-list-panel">
+            <div className="ps-asset-grid">
+              {assetItems.map((item: any, index) => <button key={item.name} className={`ps-asset-card ${selectedAsset === item.name ? "selected" : ""}`} onClick={() => setSelectedAsset(item.name)}>
+                <div className={`ps-asset-art art-${index}`}><span>{assetTab === "角色" ? "♙" : assetTab === "场景" ? "▧" : "◇"}</span></div>
+                <div className="ps-asset-card-copy"><b>{item.name}</b><small>{item.role || item.type || item.description}</small><span>{item.version || "当前版本 V1"}</span></div>
+              </button>)}
+            </div>
+          </Panel>
+          <Panel title="资产详情" eyebrow="ASSET DETAIL" className="ps-asset-detail">
+            <div className="ps-detail-art"><span>{assetTab === "角色" ? "♙" : assetTab === "场景" ? "▧" : "◇"}</span></div>
+            <h4>{selectedAsset}</h4>
+            <p>{assetItems.find((item: any) => item.name === selectedAsset)?.description || "资产描述与视觉设定"}</p>
+            <div className="ps-detail-meta"><span>当前版本</span><b>V2</b></div>
+            <div className="ps-detail-meta"><span>关联项目</span><b>《长夜行》</b></div>
+            <div className="ps-detail-meta"><span>引用状态</span><Badge tone="info">已被引用</Badge></div>
+            <button className="ps-button primary full" onClick={() => openModal(`${selectedAsset}资产编辑`)}>编辑资产</button>
+            <button className="ps-button full" onClick={() => openModal(`${selectedAsset}版本历史`)}>查看版本历史</button>
+          </Panel>
+        </div>
+      </>
+    );
+  };
+
+  const renderStoryboard = () => {
+    const activeShot = shots.find((item) => item.id === selectedShot)!;
+    return (
+      <>
+        <div className="ps-script-toolbar">
+          <div className="ps-episode-tabs">{episodes.map((item) => <button key={item.id} className={episode === item.id ? "active" : ""} onClick={() => setEpisode(item.id)}>{item.name}</button>)}</div>
+          <div className="ps-toolbar-actions"><Badge tone="info">镜头 12 / 36</Badge><button className="ps-button" onClick={() => openModal("分镜版本历史")}>版本历史</button><button className="ps-button primary" onClick={() => announce("分镜草稿已保存（模拟）")}>保存分镜</button></div>
+        </div>
+        <div className="ps-storyboard-layout">
+          <Panel title="镜头列表" eyebrow="SHOT LIST" className="ps-shot-list">
+            {shots.map((shot) => <button key={shot.id} className={`ps-shot-item ${selectedShot === shot.id ? "active" : ""}`} onClick={() => setSelectedShot(shot.id)}><div className="ps-shot-thumb"><span>{shot.id}</span></div><div><b>{shot.id} · {shot.scene}</b><small>{shot.size} · {shot.duration}</small></div></button>)}
+            <button className="ps-add-row" onClick={() => openModal("新增镜头")}>＋ 新增镜头</button>
+          </Panel>
+          <div className="ps-storyboard-main">
+            <Panel title="分镜画布" eyebrow="STORYBOARD CANVAS" action={<div className="ps-canvas-tools"><button onClick={() => announce("缩放比例已调整")}>−</button><span>100%</span><button onClick={() => announce("缩放比例已调整")}>＋</button></div>}>
+              <div className="ps-canvas">
+                <div className="ps-frame"><div className="ps-frame-scene"><span className="ps-moon" /><span className="ps-lamp" /><span className="ps-silhouette" /><span className="ps-ground" /></div><div className="ps-frame-caption">{activeShot.id}　{activeShot.description}</div></div>
+              </div>
+              <div className="ps-storyboard-strip">{shots.map((shot) => <button key={shot.id} className={selectedShot === shot.id ? "active" : ""} onClick={() => setSelectedShot(shot.id)}><span>{shot.id}</span><small>{shot.duration}</small></button>)}</div>
+            </Panel>
+            <Panel title="镜头设计" eyebrow="SHOT DIRECTION">
+              <div className="ps-form-grid">
+                <label>景别<select defaultValue={activeShot.size} onChange={(e) => announce("景别已调整为 " + e.target.value)}><option>远景</option><option>全景</option><option>中景</option><option>近景</option><option>特写</option></select></label>
+                <label>运镜<select defaultValue={activeShot.camera} onChange={(e) => announce("运镜已调整为 " + e.target.value)}><option>固定镜头</option><option>缓慢推进</option><option>跟随镜头</option><option>轻微推近</option><option>横向移动</option></select></label>
+                <label>镜头时长<input defaultValue={activeShot.duration} onChange={(e) => announce("时长已调整为 " + e.target.value)} /></label>
+                <label>关联场景<select defaultValue={activeShot.scene} onChange={(e) => announce("关联场景已调整为 " + e.target.value)}><option>旧城街巷</option><option>旧书店</option><option>天台</option></select></label>
+              </div>
+              <label className="ps-field-full">画面描述<textarea defaultValue={activeShot.description} /></label>
+              <button className="ps-button primary" onClick={() => announce("镜头 " + selectedShot + " 设计已保存（模拟）")}>保存镜头设计</button>
+            </Panel>
+          </div>
+          <Panel title="镜头检查" eyebrow="SHOT CHECK">
+            {["角色与场景引用", "画面构图", "镜头连续性", "提示词完整性"].map((item, index) => <div className="ps-check-row" key={item}><span className="ps-check">{index < 2 ? "✓" : "·"}</span><span>{item}</span><Badge tone={index < 2 ? "success" : "neutral"}>{index < 2 ? "通过" : "待检查"}</Badge></div>)}
+          </Panel>
+        </div>
+      </>
+    );
+  };
+
+  const renderGeneration = () => (
+    <>
+      <div className="ps-summary-grid">
+        <div className="ps-summary-card"><span>生成任务</span><b>28</b><small>当前项目累计</small></div>
+        <div className="ps-summary-card"><span>已完成</span><b>21</b><small>生成结果可查看</small></div>
+        <div className="ps-summary-card"><span>运行中</span><b>2</b><small>正在处理</small></div>
+        <div className="ps-summary-card"><span>失败任务</span><b>5</b><small>需要检查原因</small></div>
+      </div>
+      <div className="ps-generation-layout">
+        <div className="ps-generation-main">
+          <Panel title="生成任务" eyebrow="GENERATION JOBS" action={<button className="ps-button primary" onClick={() => openModal("创建生成任务")}>＋ 新建生成</button>}>
+            <div className="ps-filter-row">
+              <input className="ps-search" placeholder="搜索任务、镜头或资产..." value={search} onChange={(e) => setSearch(e.target.value)} />
+              <select value={filter} onChange={(e) => setFilter(e.target.value)}><option>全部</option><option>已完成</option><option>运行中</option><option>失败</option></select>
+            </div>
+            <div className="ps-job-list">
+              {filteredJobs.map((job) => <button key={job.id} className={`ps-job-row ${selectedJob === job.id ? "active" : ""}`} onClick={() => setSelectedJob(job.id)}><span className="ps-job-icon">{job.type === "图片生成" ? "▧" : "▶"}</span><span className="ps-job-info"><b>{job.object}</b><small>{job.id} · {job.type} · {job.model}</small></span><Badge tone={job.status === "已完成" ? "success" : job.status === "失败" ? "danger" : "info"}>{job.status}</Badge><small className="ps-job-time">{job.time}</small></button>)}
+              {!filteredJobs.length && <EmptyState title="没有匹配的任务" description="尝试更换筛选条件或搜索关键词。" action="重置筛选" onAction={() => { setSearch(""); setFilter("全部"); announce("筛选条件已重置（模拟）"); }} />}
+            </div>
+          </Panel>
+          <Panel title="生成结果" eyebrow="OUTPUT GALLERY" action={<button className="ps-link" onClick={() => announce("已切换结果视图（模拟）")}>查看全部结果 →</button>}>
+            <div className="ps-output-grid">
+              {["旧城街巷 · 雨夜", "沈知夜 · 角色设定", "旧书店 · 室内场景"].map((item, index) => <button key={item} className="ps-output-card" onClick={() => openModal(`${item}生成结果`)}>
+                <div className={`ps-output-art output-${index}`}><span>{index === 0 ? "☂" : index === 1 ? "♙" : "▧"}</span></div>
+                <b>{item}</b><small>{index === 1 ? "待复核 · V2" : "已完成 · V1"}</small>
+              </button>)}
+            </div>
+          </Panel>
+        </div>
+        <Panel title="生成配置" eyebrow="GENERATION SETTINGS" className="ps-generation-config">
+          <label>生成类型<select defaultValue="图片生成"><option>图片生成</option><option>视频生成</option></select></label>
+          <label>模型<select defaultValue="Illustration Pro"><option>Illustration Pro</option><option>Motion Studio</option><option>Concept Art</option></select></label>
+          <label>画面比例<select defaultValue="9:16"><option>9:16</option><option>16:9</option><option>1:1</option></select></label>
+          <label>生成数量<select defaultValue="4 张"><option>1 张</option><option>2 张</option><option>4 张</option><option>8 张</option></select></label>
+          <label>提示词<textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} /></label>
+          <button className="ps-button primary full" onClick={() => announce("已为 " + selectedJob + " 创建模拟生成任务，未调用真实模型")}>开始生成</button>
+          <div className="ps-config-note">此操作只展示原型交互，不会调用模型或产生费用。</div>
+        </Panel>
+      </div>
+    </>
+  );
+
+  const renderDelivery = () => (
+    <>
+      <div className="ps-summary-grid">
+        <div className="ps-summary-card"><span>审核批次</span><b>4</b><small>项目累计</small></div>
+        <div className="ps-summary-card"><span>待处理问题</span><b>2</b><small>需要修改确认</small></div>
+        <div className="ps-summary-card"><span>审核通过</span><b>18</b><small>成果项</small></div>
+        <div className="ps-summary-card"><span>交付版本</span><b>V1</b><small>当前交付版本</small></div>
+      </div>
+      <div className="ps-two-col">
+        <Panel title="审核问题" eyebrow="REVIEW ISSUES" action={<button className="ps-button" onClick={() => openModal("创建审核批次")}>＋ 新建审核</button>}>
+          {reviews.map((item) => <button key={item.id} className={`ps-review-row ${selectedReview === item.id ? "active" : ""}`} onClick={() => setSelectedReview(item.id)}><span className={`ps-review-level ${item.level === "重要" ? "high" : item.level === "一般" ? "medium" : "low"}`} /><span className="ps-review-copy"><b>{item.title}</b><small>{item.target}</small></span><Badge tone={reviewStatuses[item.id] === "已解决" ? "success" : "warning"}>{reviewStatuses[item.id]}</Badge></button>)}
+        </Panel>
+        <Panel title="审核详情" eyebrow="REVIEW DETAIL">
+          <div className="ps-review-detail">
+            <Badge tone={reviewStatuses[selectedReview] === "已解决" ? "success" : "warning"}>{reviewStatuses[selectedReview]}</Badge>
+            <h4>{reviews.find((item) => item.id === selectedReview)?.title}</h4>
+            <p>当前审核项涉及画面一致性和叙事表达。请结合对应镜头与关联视觉资产进行检查。</p>
+            <div className="ps-detail-meta"><span>问题编号</span><b>{selectedReview}</b></div>
+            <div className="ps-detail-meta"><span>关联对象</span><b>{reviews.find((item) => item.id === selectedReview)?.target}</b></div>
+            <div className="ps-detail-meta"><span>审核人员</span><b>项目审核员</b></div>
+            <div className="ps-detail-actions"><button className="ps-button" onClick={() => { setReviewStatuses({ ...reviewStatuses, [selectedReview]: "待复核" }); announce("已标记为待复核（模拟）"); }}>转为待复核</button><button className="ps-button primary" onClick={() => { setReviewStatuses({ ...reviewStatuses, [selectedReview]: "已解决" }); announce("审核问题已标记解决（模拟）"); }}>标记已解决</button></div>
+          </div>
+        </Panel>
+      </div>
+      <Panel title="交付检查清单" eyebrow="DELIVERY CHECKLIST">
+        {["剧本版本已确认", "主要视觉资产已确认", "分镜内容已完成", "生成结果已筛选", "审核问题已处理", "成品预览已检查"].map((item, index) => <div className="ps-check-row" key={item}><span className={`ps-check ${index === 4 ? "pending" : ""}`}>{index === 4 ? "!" : "✓"}</span><span>{item}</span><Badge tone={index === 4 ? "warning" : "success"}>{index === 4 ? "待处理" : "已完成"}</Badge></div>)}
+        <div className="ps-delivery-actions"><button className="ps-button" onClick={() => openModal("成品预览")}>预览交付内容</button><button className="ps-button primary" onClick={() => openModal("创建交付版本")}>创建交付版本</button></div>
+      </Panel>
+    </>
+  );
+
+  const content = useMemo(() => {
+    switch (stage) {
+      case "source": return renderSource();
+      case "adaptation": return renderAdaptation();
+      case "script": return renderScript();
+      case "assets": return renderAssets();
+      case "storyboard": return renderStoryboard();
+      case "generation": return renderGeneration();
+      case "delivery": return renderDelivery();
+      default: return renderSource();
+    }
+  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal]);
+
+  return (
+    <div className="ps-shell">
+      <main className="ps-main">
+        <div className="ps-stage-progress">
+          {stageDefinitions.map((item, index) => <React.Fragment key={item.key}><button className={stage === item.key ? "active" : index < stageDefinitions.findIndex((s) => s.key === stage) ? "past" : ""} onClick={() => changeStage(item.key)}><span>{index + 1}</span>{item.name}</button>{index < 6 && <i />}</React.Fragment>)}
+        </div>
+        <div className="ps-stage-actions">
+          <span>使用上方进度条切换阶段</span>
+          <div>
+            <button className="ps-button" onClick={() => announce("工作区帮助为模拟入口")}>帮助</button>
+            <button className="ps-button primary" onClick={() => openModal(`${current.name}工作区操作`)}>＋ 新建内容</button>
+          </div>
+        </div>
+        <div className="ps-content">{content}</div>
+        <footer className="ps-footer">AI 漫剧创作平台 · 独立交互原型 · 模拟数据，不代表真实业务状态</footer>
+      </main>
+
+      {notice && <div className="ps-toast">{notice}<button onClick={() => setNotice("")}>×</button></div>}
+
+      {showModal && <div className="ps-modal-backdrop" onClick={() => setShowModal(false)}><div className="ps-modal" onClick={(e) => e.stopPropagation()}><div className="ps-modal-head"><b>{modalTitle}</b><button onClick={() => setShowModal(false)}>×</button></div><div className="ps-modal-body"><div className="ps-modal-symbol">✦</div><h3>{modalTitle}</h3><p>这里是独立原型中的交互预览。正式业务操作、数据保存和文件处理尚未接入。</p><label>备注<textarea placeholder="可在此输入模拟内容..." /></label></div><div className="ps-modal-foot"><button className="ps-button" onClick={() => setShowModal(false)}>取消</button><button className="ps-button primary" onClick={() => { setShowModal(false); announce("已完成模拟操作，未写入真实数据"); }}>确认预览</button></div></div></div>}
+    </div>
+  );
+}

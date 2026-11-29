@@ -1,0 +1,21 @@
+.wb-frame {
+  min-width: 0;
+}
+
+.wb-frame.focused {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.wb-frame.focused > :first-child,
+.wb-frame.focused > :last-child {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .wb-frame:not(.focused) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .wb-frame:not(.focused) > :last-child {
+    display: none;
+  }
+}
