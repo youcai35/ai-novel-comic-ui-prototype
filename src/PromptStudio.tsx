@@ -57,6 +57,7 @@ const preview=["# 工作目标",get("goal",task.goal),"# 角色定位",get("role
 const sample={task:task.name,contract_version:"业务契约示例 · V1",output:Object.fromEntries(task.outputs.map(x=>[x.name,"<"+x.type+" 示例值>"]))};
 return <div className="ps-root">
 <div className="ps-top"><div><div className="ps-eyebrow">PROMPT STUDIO / BUSINESS CONTRACT FIRST</div><h2>Prompt 工作台</h2><p>设计 AI 如何完成业务任务；输入与输出结构由业务系统规定。</p></div><div className="ps-top-actions"><span className="ps-mock"><i/>独立原型 · Mock 数据</span><button className="ps-btn" onClick={save}><Save size={14}/>保存草稿</button><button className="ps-btn ps-primary" onClick={()=>{setNotice("模拟发布检查完成：契约字段完整，当前仅展示交互效果。");setSaved(true);}}><Rocket size={14}/>发布版本</button></div></div>
+<div className="ps-notice"><Check size={12}/>{notice}</div>
 <div className="ps-intro-strip"><div><ShieldCheck size={17}/><span><b>业务契约优先</b> 输入和输出由系统定义，Prompt 只能影响 AI 的处理方式，不能改变业务数据结构。</span></div><span>系统契约锁定 · Prompt 内容可编辑</span></div>
 <div className="ps-workspace">
 <aside className="ps-stage-pane"><div className="ps-pane-title"><b>业务阶段</b><span>6 个 AI 阶段</span></div>{stages.map(s=>{const I=s.icon;return <button key={s.id} className={stageId===s.id?"active":""} onClick={()=>chooseStage(s.id)}><I size={16}/><span><b>{s.name}</b><small>{s.tasks.length} 个任务</small></span><ChevronRight size={14}/></button>})}<div className="ps-delivery"><div><ShieldCheck size={16}/><b>审核交付</b><small>保留</small></div><span>暂不配置 AI 审核 Prompt</span></div></aside>
