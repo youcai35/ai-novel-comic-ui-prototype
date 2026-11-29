@@ -20,14 +20,21 @@ type Rule = {
 };
 
 const stageOptions = ["原著理解", "改编规划", "剧本创作", "视觉资产", "分镜生产", "视觉生成", "审核交付"];
-const checkItems = ["场景编号", "场景描述", "人物名称", "人物引用", "镜头编号", "镜头画面描述", "镜头时长"];
-const requirementOptions = ["不能重复", "不能为空", "必须引用项目中已存在的人物", "必须填写", "必须大于 0", "必须在规定范围内"];
+const qualityChecks = [
+  { name: "场景编号不能重复", description: "检查当前剧本中的所有场景，确保每个场景使用不同的编号。", stage: "剧本创作", failure: "发现重复的场景编号，请检查并修改后重新测试。", passed: false, issue: "场景 002 出现两次，编号重复。" },
+  { name: "场景描述不能为空", description: "检查当前剧本中的所有场景，确保每个场景都填写了场景描述。", stage: "剧本创作", failure: "部分场景缺少描述，请补充场景内容。", passed: true, issue: "所有示例场景均已填写描述。" },
+  { name: "人物名称不能为空", description: "检查项目人物资料，确保每个人物都填写了名称。", stage: "改编规划", failure: "发现未填写名称的人物，请补充人物信息。", passed: false, issue: "人物资料中有 1 项未填写名称。" },
+  { name: "人物引用必须有效", description: "检查剧本或分镜引用的人物，确保其已存在于项目人物资料中。", stage: "分镜生产", failure: "发现未登记的人物引用，请先确认项目人物资料。", passed: true, issue: "分镜引用的「沈知夜」存在于项目人物资料中。" },
+  { name: "镜头编号不能重复", description: "检查当前分镜中的所有镜头，确保每个镜头使用不同的编号。", stage: "分镜生产", failure: "发现重复的镜头编号，请检查并修改。", passed: false, issue: "镜头 014 出现两次，编号重复。" },
+  { name: "镜头画面描述不能为空", description: "检查每个镜头是否填写了必要的画面描述。", stage: "分镜生产", failure: "部分镜头缺少画面描述，请补充后重新检查。", passed: false, issue: "镜头 008 缺少画面描述。" },
+  { name: "镜头时长必须大于 0", description: "检查分镜中的镜头时长，确保每个镜头时长均为有效正数。", stage: "分镜生产", failure: "发现无效的镜头时长，请调整后重新检查。", passed: false, issue: "镜头 014 的时长不是有效正数。" },
+];
 
 const initialRules: Rule[] = [
   {
     id: "rule.scene-number", name: "场景编号唯一性检查", stage: "剧本创作",
     description: "检查当前剧本中的场景编号是否重复。",
-    checkItem: "场景编号", requirement: "不能重复",
+    checkItem: "场景编号不能重复", requirement: "检查当前剧本中的所有场景，确保每个场景使用不同的编号。",
     failureMessage: "发现重复的场景编号，请检查并修改后重新测试。",
     status: "已发布", version: "V1.2", updated: "今天 09:20",
     versions: [
@@ -39,7 +46,7 @@ const initialRules: Rule[] = [
   {
     id: "rule.scene-description", name: "场景描述完整性检查", stage: "剧本创作",
     description: "检查每个场景是否填写了必要的场景描述。",
-    checkItem: "场景描述", requirement: "不能为空",
+    checkItem: "场景描述不能为空", requirement: "检查当前剧本中的所有场景，确保每个场景都填写了场景描述。",
     failureMessage: "部分场景缺少描述，请补充场景内容。",
     status: "已发布", version: "V1.0", updated: "昨天 16:30",
     versions: [{ version: "V1.0", status: "当前发布", date: "昨天 16:30", summary: "首次发布" }],
@@ -47,7 +54,7 @@ const initialRules: Rule[] = [
   {
     id: "rule.character-reference", name: "人物引用有效性检查", stage: "分镜生产",
     description: "检查分镜引用的人物是否存在于项目人物资料中。",
-    checkItem: "人物引用", requirement: "必须引用项目中已存在的人物",
+    checkItem: "人物引用必须有效", requirement: "检查剧本或分镜引用的人物，确保其已存在于项目人物资料中。",
     failureMessage: "发现未登记的人物引用，请先确认项目人物资料。",
     status: "已发布", version: "V1.1", updated: "11 月 27 日",
     versions: [{ version: "V1.1", status: "当前发布", date: "11 月 27 日", summary: "补充人物资料引用范围" }, { version: "V1.0", status: "历史版本", date: "11 月 22 日", summary: "首次发布" }],
@@ -55,7 +62,7 @@ const initialRules: Rule[] = [
   {
     id: "rule.shot-duration", name: "镜头时长范围检查", stage: "分镜生产",
     description: "检查镜头时长是否处于项目设定的合理范围内。",
-    checkItem: "镜头时长", requirement: "必须在规定范围内",
+    checkItem: "镜头时长必须大于 0", requirement: "检查分镜中的镜头时长，确保每个镜头时长均为有效正数。",
     failureMessage: "镜头时长超出当前项目设定范围，请调整后重新检查。",
     status: "草稿", version: "草稿", updated: "今天 08:45",
     versions: [],
@@ -100,8 +107,8 @@ export default function RuleWorkspace() {
   const createRule = () => {
     const next: Rule = {
       id: `rule.${Date.now()}`, name: "新建质量检查规则", stage: "剧本创作",
-      description: "", checkItem: "场景描述", requirement: "不能为空",
-      failureMessage: "检查未通过，请根据提示补充或修改内容。",
+      description: "", checkItem: qualityChecks[0].name, requirement: qualityChecks[0].description,
+      failureMessage: qualityChecks[0].failure,
       status: "草稿", version: "草稿", updated: "刚刚", versions: [],
     };
     setRules((current) => [next, ...current]);
@@ -147,16 +154,9 @@ export default function RuleWorkspace() {
     setNotice("示例检查已完成。以下结果为原型模拟，不代表后端已支持该检查项目。");
   };
 
-  const testPassed = draft.checkItem === "场景描述" || draft.checkItem === "人物引用";
-  const testIssue = draft.checkItem === "场景编号"
-    ? "场景 002 出现两次，编号重复。"
-    : draft.checkItem === "场景描述"
-      ? "所有示例场景均已填写描述。"
-      : draft.checkItem === "人物引用"
-        ? "分镜引用的「沈知夜」存在于项目人物资料中。"
-        : draft.checkItem === "镜头时长"
-          ? "镜头 014 时长为 18 秒，超出示例项目设定范围。"
-          : "示例数据中发现一项需要检查的问题。";
+  const selectedCheck = qualityChecks.find((item) => item.name === draft.checkItem) || qualityChecks[0];
+  const testPassed = selectedCheck.passed;
+  const testIssue = selectedCheck.issue;
 
   if (page === "list") {
     return (
@@ -173,7 +173,7 @@ export default function RuleWorkspace() {
         </div>
         <section className="rw-list-panel">
           <div className="rw-list-toolbar">
-            <div><h3>规则列表</h3><p>每条规则对应一项明确的质量检查要求。</p></div>
+            <div><h3>规则列表</h3><p>一条规则对应一项完整的质量检查要求。</p></div>
             <div className="rw-filters">
               <label className="rw-search"><Search size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索规则名称或说明"/></label>
               <select value={stageFilter} onChange={(event) => setStageFilter(event.target.value)}><option>全部阶段</option>{stageOptions.map((stage) => <option key={stage}>{stage}</option>)}</select>
@@ -186,7 +186,7 @@ export default function RuleWorkspace() {
               <tbody>{filtered.map((rule) => <tr key={rule.id}>
                 <td><strong>{rule.name}</strong><small>{rule.description || "尚未填写用途说明"}</small></td>
                 <td><span className="rw-stage">{rule.stage}</span></td>
-                <td>{rule.checkItem} · {rule.requirement}</td>
+                <td>{rule.checkItem}</td>
                 <td><span className={rule.status === "已发布" ? "rw-status published" : "rw-status draft"}>{rule.status}</span></td>
                 <td>{rule.version}</td><td>{rule.updated}</td>
                 <td><div className="rw-row-actions"><button onClick={() => openEdit(rule)}>编辑</button><button onClick={() => { setSelectedId(rule.id); setPage("versions"); }}>版本</button></div></td>
@@ -227,13 +227,17 @@ export default function RuleWorkspace() {
               <Field label="用途说明"><textarea value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} placeholder="例如：检查当前剧本中的场景编号是否重复。"/></Field>
             </div>
           </section>
-          <section className="rw-form-section"><div className="rw-section-heading"><span>02</span><div><h3>检查要求</h3><p>选择需要检查的内容，并说明什么情况才算符合要求。</p></div></div>
-            <div className="rw-check-builder">
-              <Field label="检查项目" hint="可选项目由平台提供，用户无需创建底层检查数据。"><select value={draft.checkItem} onChange={(event) => updateDraft("checkItem", event.target.value)}>{checkItems.map((item) => <option key={item}>{item}</option>)}</select></Field>
-              <div className="rw-requirement-arrow"><ChevronRight size={17}/></div>
-              <Field label="合格要求"><select value={draft.requirement} onChange={(event) => updateDraft("requirement", event.target.value)}>{requirementOptions.map((item) => <option key={item}>{item}</option>)}</select></Field>
-            </div>
-            <div className="rw-rule-sentence"><span>这条规则表示</span><strong>{draft.checkItem}：{draft.requirement}</strong></div>
+          <section className="rw-form-section"><div className="rw-section-heading"><span>02</span><div><h3>检查要求</h3><p>选择一项完整的质量检查要求，平台会按对应要求执行检查。</p></div></div>
+            <Field label="质量检查要求" hint="选择一项完整的检查要求，不需要自行组合检查项目和判断条件。">
+              <select value={draft.checkItem} onChange={(event) => {
+                const item = qualityChecks.find((check) => check.name === event.target.value);
+                if (item) {
+                  setDraft((current) => ({ ...current, checkItem: item.name, requirement: item.description, stage: item.stage, failureMessage: item.failure }));
+                  setTested(false);
+                }
+              }}>{qualityChecks.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select>
+            </Field>
+            <div className="rw-rule-sentence rw-check-description"><span>检查说明</span><strong>{selectedCheck.description}</strong></div>
             <Field label="检查不通过时的提示" hint="向用户说明发现了什么问题，以及应该如何修正。"><textarea value={draft.failureMessage} onChange={(event) => updateDraft("failureMessage", event.target.value)}/></Field>
           </section>
           <section className="rw-form-section rw-test-section"><div className="rw-section-heading"><span>03</span><div><h3>规则测试</h3><p>使用示例数据检查规则是否按预期工作，不会修改剧本或触发后续任务动作。</p></div></div>
@@ -243,7 +247,7 @@ export default function RuleWorkspace() {
           </section>
           <footer className="rw-editor-actions"><span>修改只影响当前草稿；发布后形成新的规则版本。</span><button className="rw-secondary" onClick={saveDraft}><Save size={14}/>保存草稿</button><button className="rw-primary" onClick={publish}><Check size={14}/>发布规则</button></footer>
         </main>
-        <aside className="rw-side-panel"><div><ShieldCheck size={18}/><strong>规则职责</strong></div><p>规则只负责判断明确、可验证的要求是否满足。</p><ul><li>不创建或维护 Fact</li><li>不编写技术表达式</li><li>不负责模型重试</li><li>不直接改变任务状态</li></ul><button onClick={() => { setSelectedId(draft.id); setPage("versions"); }}>查看版本记录 <History size={13}/></button></aside>
+        <aside className="rw-side-panel"><div><ShieldCheck size={18}/><strong>规则职责</strong></div><p>规则只负责判断明确、可验证的要求是否满足。</p><ul><li>检查明确、可验证的要求</li><li>展示检查发现的具体问题</li><li>不自动修改项目内容</li><li>语义判断交由 AI 审核</li></ul><button onClick={() => { setSelectedId(draft.id); setPage("versions"); }}>查看版本记录 <History size={13}/></button></aside>
       </div>
     </div>
   );
