@@ -40,7 +40,7 @@ export default function CapabilityWorkspaceRedesigned({section,onSectionChange,o
  const [search,setSearch]=useState(""); const [step,setStep]=useState(0); const [preview,setPreview]=useState(false); const [newOpen,setNewOpen]=useState(false); const [newName,setNewName]=useState("");
  const kind=(section==="overview"||section==="diagnostics"?"skill":section) as Kind;
  const list=items[kind]||[]; const item=list.find(x=>x.id===chosen[kind])||list[0];
- const v={name:item?.name,...(item?values[item.id]:{})};
+ const v:Record<string,string>={name:item?.name||"",...(item?values[item.id]:{})};
  const set=(k:string,val:string)=>item&&setValues(p=>({...p,[item.id]:{...p[item.id],[k]:val}}));
  const filtered=useMemo(()=>list.filter(x=>(x.name+" "+x.subtitle).toLowerCase().includes((search||externalQuery).toLowerCase())),[list,search,externalQuery]);
  const save=()=>setMessage("草稿已在本地原型状态中保存，未写入后端。");
