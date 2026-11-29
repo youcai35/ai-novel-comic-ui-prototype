@@ -404,30 +404,43 @@ export function ModelEditor(props: EditorProps) {
 /* ------------------------------ Skill 工作区 ------------------------------ */
 export function SkillEditor(props: EditorProps) {
   const { item, actions } = props;
-  const inputs = item.inputs || []; const outputs = item.outputs || []; const params = item.params || [];
+  const inputs = item.inputs || [];
+  const outputs = item.outputs || [];
   const patchI = (l: InOutField[]) => actions.update(item.id, { inputs: l });
   const patchO = (l: InOutField[]) => actions.update(item.id, { outputs: l });
-  const patchP = (l: ParamRow[]) => actions.update(item.id, { params: l });
+  const related = (item.dependsOn || []).map((id) => props.items.find((candidate) => candidate.identifier === id)).filter((candidate): candidate is CapabilityItem => Boolean(candidate));
+  const kindLabel: Record<CapabilityKind, string> = {
+    prompt: "指令模板", rule: "质量规则", model: "模型", skill: "其他 Skill", context: "资料结构", dependency: "能力关系",
+  };
   return (
     <Layout {...props}>
-      <div className="cw-pane-head"><strong>技能定义与维护</strong><span className="cw-dirty">{props.dirty ? "● 未保存修改" : "已保存"}</span></div>
+      <div className="cw-pane-head"><strong>Skill 能力定义</strong><span className="cw-dirty">{props.dirty ? "● 未保存修改" : "已保存"}</span></div>
+      <div className="cw-skill-intro">
+        <Sparkles size={17} />
+        <div><strong>定义一项可复用的工作能力</strong><p>说明它能完成什么、需要哪些资料、应遵循什么要求，以及最终交付什么结果。具体任务调度由 Workflow 负责。</p></div>
+      </div>
       <div className="cw-basic-grid">
-        <label>技能名称<input className="cw-input" value={item.name} onChange={(e) => actions.update(item.id, { name: e.target.value })} /></label>
-        <label>适用场景<input className="cw-input" value={item.scene} onChange={(e) => actions.update(item.id, { scene: e.target.value })} /></label>
-        <label className="span2">用途说明<textarea className="cw-input" rows={2} value={item.description} onChange={(e) => actions.update(item.id, { description: e.target.value })} /></label>
-        <label className="span2">执行逻辑摘要<textarea className="cw-input" rows={2} value={item.body} onChange={(e) => actions.update(item.id, { body: e.target.value })} /></label>
+        <label>能力名称<input className="cw-input" value={item.name} onChange={(e) => actions.update(item.id, { name: e.target.value })} /></label>
+        <label>适用业务阶段<input className="cw-input" value={item.scene} onChange={(e) => actions.update(item.id, { scene: e.target.value })} /></label>
+        <label className="span2">能力用途<textarea className="cw-input" rows={2} value={item.description} onChange={(e) => actions.update(item.id, { description: e.target.value })} placeholder="用业务语言说明这项能力解决什么问题、适合在什么情况下使用。" /></label>
+        <label className="span2">执行要求<textarea className="cw-input" rows={4} value={item.body} onChange={(e) => actions.update(item.id, { body: e.target.value })} placeholder="描述完成任务时需要遵循的原则、质量要求和注意事项。不需要拆分成工作流步骤。" /></label>
       </div>
-      <IoTable title="输入参数" rows={inputs} onChange={patchI} onAdd={() => patchI([...inputs, { name: `input_${inputs.length + 1}`, type: "String", required: false, note: "待补充" }])} actions={actions} />
-      <IoTable title="输出结构" rows={outputs} onChange={patchO} onAdd={() => patchO([...outputs, { name: `output_${outputs.length + 1}`, type: "Object", required: true, note: "待补充" }])} actions={actions} />
-      <div className="cw-block-head"><div><strong>执行配置</strong><small>技能运行时读取的参数（模拟）</small></div><button className="cw-btn tiny" onClick={() => { patchP([...params, { key: `option_${params.length + 1}`, value: "未设置" }]); actions.notify("已新增配置项"); }}><Plus size={12} /> 配置项</button></div>
-      <div className="cw-table compact two"><div className="cw-tr cw-th"><span>配置键</span><span>值</span><span /></div>
-        {params.map((p, idx) => <div className="cw-tr" key={idx}>
-          <input className="cw-input mono" value={p.key} onChange={(e) => patchP(params.map((x, n) => n === idx ? { ...x, key: e.target.value } : x))} />
-          <input className="cw-input" value={p.value} onChange={(e) => patchP(params.map((x, n) => n === idx ? { ...x, value: e.target.value } : x))} />
-          <button className="cw-icon-btn" onClick={() => patchP(params.filter((_, n) => n !== idx))}><Trash2 size={14} /></button>
-        </div>)}
+      <div className="cw-skill-section">
+        <div className="cw-skill-section-head"><div><strong>需要提供的资料</strong><small>使用这项能力时，需要准备哪些输入内容</small></div></div>
+        <IoTable title="输入资料" rows={inputs} onChange={patchI} onAdd={() => patchI([...inputs, { name: `input_${inputs.length + 1}`, type: "String", required: true, note: "说明需要提供的资料" }])} actions={actions} />
       </div>
-      <div className="cw-inline-actions"><button className="cw-btn primary" onClick={() => actions.openPanel({ kind: "test", itemId: item.id })}><Wand2 size={14} /> 按输入输出结构测试</button><button className="cw-btn" onClick={() => actions.goto("dependency")}><GitBranch size={14} /> 查看依赖能力</button></div>
+      <div className="cw-skill-section">
+        <div className="cw-skill-section-head"><div><strong>预期交付结果</strong><small>这项能力完成后会产生什么内容</small></div></div>
+        <IoTable title="输出结果" rows={outputs} onChange={patchO} onAdd={() => patchO([...outputs, { name: `output_${outputs.length + 1}`, type: "Object", required: true, note: "说明交付结果" }])} actions={actions} />
+      </div>
+      <div className="cw-skill-section">
+        <div className="cw-skill-section-head"><div><strong>关联能力</strong><small>这项能力需要引用的其他平台能力，不在此编排执行顺序</small></div><button className="cw-btn tiny" onClick={() => actions.goto("dependency")}><GitBranch size={12} /> 查看关系</button></div>
+        {related.length ? <div className="cw-skill-related">{related.map((r) => (
+          <button className="cw-skill-related-card" key={r.id} onClick={() => actions.goto(r.kind, r.id)}>
+            <span className="cw-skill-related-kind">{kindLabel[r.kind]}</span><strong>{r.name}</strong><small>{r.description}</small><ChevronRight size={14} />
+          </button>
+        ))}</div> : <div className="cw-empty small"><strong>尚未关联其他能力</strong><p>可在能力关系中查看和维护引用关系。</p></div>}
+      </div>
       <div className="cw-inline-issues">{props.issues.map((s, i) => <div className="cw-check-issue" key={i}><AlertTriangle size={13} /><span>{s}</span></div>)}</div>
     </Layout>
   );
