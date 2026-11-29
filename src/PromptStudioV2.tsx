@@ -57,7 +57,7 @@ const defaultPrompt = (stage: Stage): StagePrompt => {
 
 export default function PromptStudio() {
  const [stageId,setStageId]=useState("source");
- const stage=stages.find(x=>x.id===stageId) ?? ({ id: "delivery", name: "审核交付", note: "审核交付阶段暂不配置 AI 审核 Prompt" } as Stage);
+ const stage=stages.find(x=>x.id===stageId) ?? ({ id: "delivery", name: "审核交付", note: "审核交付阶段暂不配置 AI 审核 Prompt" } as unknown as Stage);
  const [prompts,setPrompts]=useState<Record<string,StagePrompt>>(()=>Object.fromEntries(stages.filter(s=>s.id!=="delivery").map(s=>[s.id,defaultPrompt(s)])));
  const [editorOpen,setEditorOpen]=useState(false);
  const [name,setName]=useState("");
