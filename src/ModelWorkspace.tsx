@@ -76,7 +76,6 @@ export default function ModelWorkspace(){
  const [detail,setDetail]=useState<string|null>(null);
  const [name,setName]=useState("");
  const [provider,setProvider]=useState(seedProviders[0].name);
- const [model,setModel]=useState(seedModels[0].name);
  const [modelIdValue,setModelIdValue]=useState("custom-model-id");
  const [modelInputs,setModelInputs]=useState("文本");
  const [modelOutputs,setModelOutputs]=useState("文本生成");
