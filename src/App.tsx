@@ -333,7 +333,7 @@ export default function App() {
           </div>
 
           <div className="ash-canvas">
-            {(page === "stage" || isCapability) && (
+            {(page === "stage" || (isCapability && section !== "prompt")) && (
               <div className="ash-canvas-head">
                 <h1>{sectionTitle}</h1>
                 <p>{canvasIntro}</p>
