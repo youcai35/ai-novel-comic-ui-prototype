@@ -44,7 +44,6 @@ const stageKeyToName: Record<StageKey, string> = Object.fromEntries(stageDefs.ma
 const businessNav: NavItem[] = [
   { label: "项目中心", icon: FolderKanban },
   { label: "项目工作台", icon: Gauge, gap: true },
-  ...stageDefs.map((s) => ({ label: s.name, icon: s.icon, stageKey: s.key })),
 ];
 
 const capabilityNav: NavItem[] = [
@@ -268,9 +267,9 @@ export default function App() {
               const Icon = item.icon;
               const active = isCapability
                 ? section === item.capSection
-                : item.stageKey
-                  ? page === "stage" && stage === item.stageKey
-                  : item.label === "项目中心" ? page === "projects" : page === "workspace";
+                : item.label === "项目中心"
+                  ? page === "projects"
+                  : page === "workspace" || page === "stage";
               return (
                 <button
                   key={item.label}
@@ -358,14 +357,6 @@ export default function App() {
                   </div>
                 </section>
 
-                <section className="content-section">
-                  <div className="section-heading"><div><h2>创作流程</h2><p>从原著理解到最终审核交付</p></div></div>
-                  <div className="stage-strip">
-                    {stageDefs.map((item, i) => (
-                      <button className="stage-item" key={item.key} onClick={() => openStage(item.key)}><span className="stage-number">{String(i + 1).padStart(2, "0")}</span><strong>{item.name}</strong><span className="stage-arrow">↗</span></button>
-                    ))}
-                  </div>
-                </section>
               </div>
             )}
 
