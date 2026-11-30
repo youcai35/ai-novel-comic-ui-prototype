@@ -325,6 +325,7 @@ export default function ProductionStages({
       setAdaptationConfirmed(false);
     };
     const removeOutline = (id: string) => {
+      if (!window.confirm("确认移除此分集规划？此操作仅影响当前原型会话。")) return;
       setAdaptationEpisodes((items) => items.filter((item) => item.id !== id));
       if (selectedAdaptationEpisode === id) setSelectedAdaptationEpisode("");
       setAdaptationSaved(false);
@@ -559,6 +560,7 @@ export default function ProductionStages({
       setStoryboardSaved(false);
     };
     const removeShot = (id: string) => {
+      if (!window.confirm("确认移除此镜头？此操作仅影响当前原型会话。")) return;
       const next = storyboardShots.filter((item) => item.id !== id);
       setStoryboardShots(next);
       if (selectedShot === id) setSelectedShot(next[0]?.id || "");
