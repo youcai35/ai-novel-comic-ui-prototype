@@ -62,6 +62,7 @@ const projects = [
 
 const taskRows = [
   ["分镜脚本生成", "长夜行", "业务生产", "运行中", "今天 09:12"],
+  ["第 03 集剧本版本确认", "长夜行", "业务确认", "待确认", "今天 09:08"],
   ["角色设定一致性检查", "Prompt · Character", "能力验证", "已完成", "今天 08:46"],
   ["第 03 集视觉生成", "长夜行", "业务生产", "失败", "昨天 17:20"],
   ["Rule 规则测试", "Rule · Continuity", "能力验证", "已完成", "昨天 15:32"],
@@ -407,7 +408,7 @@ export default function App() {
                   }
                   toolbar={
                     <div className="filter-row">
-                      {["全部任务", "运行中", "已完成", "失败"].map((f) => (
+                      {["全部任务", "运行中", "待确认", "已完成", "失败"].map((f) => (
                         <button key={f} className={taskFilter === f ? "filter-chip active" : "filter-chip"} onClick={() => setTaskFilter(f)}>{f}</button>
                       ))}
                     </div>
