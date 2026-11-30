@@ -140,6 +140,7 @@ export default function ProductionStages({
   const [selectedAsset, setSelectedAsset] = useState("沈知夜");
   const [selectedShot, setSelectedShot] = useState("S01");
   const [selectedJob, setSelectedJob] = useState("GEN-0281");
+  const [generationJobs, setGenerationJobs] = useState(() => isEmptyProject ? [] : [...mockJobs]);
   const [selectedReview, setSelectedReview] = useState("R-001");
   const [sceneIndex, setSceneIndex] = useState(0);
   const [reviewStatuses, setReviewStatuses] = useState<Record<string, string>>(
@@ -194,7 +195,7 @@ export default function ProductionStages({
     `${item.name}${item.detail}`.toLowerCase().includes(search.toLowerCase())
   );
 
-  const filteredJobs = mockJobs.filter((job) => {
+  const filteredJobs = generationJobs.filter((job) => {
     const matchFilter = filter === "全部" || job.status === filter;
     const matchSearch = `${job.id}${job.object}${job.type}`.toLowerCase().includes(search.toLowerCase());
     return matchFilter && matchSearch;
@@ -483,7 +484,7 @@ export default function ProductionStages({
       setShowAssetCreate(false);
       announce(`已新增${assetTab}资产（模拟）`);
     };
-    if (isEmptyProject && customAssets.length === 0) return (
+    if (isEmptyProject && !adaptationConfirmed) return (
       <div className="ps-script-gate">
         <div className="ps-source-onboarding-icon">◇</div>
         <div className="ps-eyebrow">VISUAL ASSETS · SOURCE REQUIRED</div>
@@ -609,7 +610,7 @@ export default function ProductionStages({
     );
   };
 
-  const renderGeneration = () => (
+  const renderGeneration = () => isEmptyProject && storyboardShots.length === 0 ? (\n    <div className="ps-script-gate"><div className="ps-source-onboarding-icon">✳</div><div className="ps-eyebrow">VISUAL GENERATION · STORYBOARD REQUIRED</div><h2>先完成分镜镜头，再创建视觉生成任务</h2><p>生成任务需要明确的镜头、场景和画面描述。当前项目还没有可供生成的镜头内容。</p><button className="ps-button primary" onClick={() => changeStage("storyboard")}>返回分镜生产 →</button></div>\n  ) : (
     <>
       <div className="ps-summary-grid">
         <div className="ps-summary-card"><span>生成任务</span><b>28</b><small>当前项目累计</small></div>
@@ -622,7 +623,7 @@ export default function ProductionStages({
           <Panel title="生成任务" eyebrow="GENERATION JOBS" action={<button className="ps-button primary" onClick={() => openModal("创建生成任务")}>＋ 新建生成</button>}>
             <div className="ps-filter-row">
               <input className="ps-search" placeholder="搜索任务、镜头或资产..." value={search} onChange={(e) => setSearch(e.target.value)} />
-              <select value={filter} onChange={(e) => setFilter(e.target.value)}><option>全部</option><option>已完成</option><option>运行中</option><option>失败</option></select>
+              <select value={filter} onChange={(e) => setFilter(e.target.value)}><option>全部</option><option>排队中</option><option>已完成</option><option>运行中</option><option>失败</option></select>
             </div>
             <div className="ps-job-list">
               {filteredJobs.map((job) => <button key={job.id} className={`ps-job-row ${selectedJob === job.id ? "active" : ""}`} onClick={() => setSelectedJob(job.id)}><span className="ps-job-icon">{job.type === "图片生成" ? "▧" : "▶"}</span><span className="ps-job-info"><b>{job.object}</b><small>{job.id} · {job.type} · {job.model}</small></span><Badge tone={job.status === "已完成" ? "success" : job.status === "失败" ? "danger" : "info"}>{job.status}</Badge><small className="ps-job-time">{job.time}</small></button>)}
@@ -644,7 +645,7 @@ export default function ProductionStages({
           <label>画面比例<select defaultValue="9:16"><option>9:16</option><option>16:9</option><option>1:1</option></select></label>
           <label>生成数量<select defaultValue="4 张"><option>1 张</option><option>2 张</option><option>4 张</option><option>8 张</option></select></label>
           <label>提示词<textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} /></label>
-          <button className="ps-button primary full" onClick={() => announce("已为 " + selectedJob + " 创建模拟生成任务，未调用真实模型")}>开始生成</button>
+          <button className="ps-button primary full" onClick={() => { const id = `GEN-${String(2900 + generationJobs.length + 1).padStart(4, "0")}`; const job = { id, type: "图片生成", object: `${selectedShot} · ${storyboardShots.find((shot) => shot.id === selectedShot)?.scene || "当前镜头"}`, model: "Illustration Pro", status: "排队中", time: "刚刚" }; setGenerationJobs((items) => [job, ...items]); setSelectedJob(id); announce(`已创建模拟生成任务 ${id}，未调用真实模型或产生费用`); }}>创建生成任务（模拟）</button>
           <div className="ps-config-note">此操作只展示原型交互，不会调用模型或产生费用。</div>
         </Panel>
       </div>
@@ -693,7 +694,7 @@ export default function ProductionStages({
       case "delivery": return renderDelivery();
       default: return renderSource();
     }
-  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed, customAssets, assetDescriptions, assetDraftName, assetDraftDescription, showAssetCreate, assetVersion, storyboardShots, storyboardSaved]);
+  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed, customAssets, assetDescriptions, assetDraftName, assetDraftDescription, showAssetCreate, assetVersion, storyboardShots, storyboardSaved, generationJobs]);
 
   return (
     <div className="ps-shell">
