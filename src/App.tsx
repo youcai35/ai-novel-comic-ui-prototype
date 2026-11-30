@@ -69,7 +69,7 @@ const taskRows = [
 ];
 
 const DEFAULT_ROUTE: Route = { workspace: "business", page: "projects", stage: "source", section: "skill", project: "长夜行" };
-const CAP_SECTIONS: CapabilitySection[] = ["overview", "skill", "prompt", "model", "context", "diagnostics"];
+const CAP_SECTIONS: CapabilitySection[] = ["skill", "prompt", "model", "context", "diagnostics"];
 
 function parseHash(): Route {
   const raw = window.location.hash.replace(/^#\/?/, "");
