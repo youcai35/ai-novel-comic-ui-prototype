@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import ProjectWorkspace from "./ProjectWorkspace";
+import ProjectCreate, { type NewProjectData } from "./ProjectCreate";
 import ProductionStages from "./ProductionStages";
 import CapabilityWorkspace from "./CapabilityWorkspaceRedesigned";
 import { LedgerFrame, LedgerStatus } from "./LedgerFrame";
@@ -17,7 +18,7 @@ import {
 import "./AppShell.css";
 
 type Workspace = "business" | "capability" | "tasks";
-type Page = "projects" | "overview" | "tasks" | "workspace" | "stage";
+type Page = "projects" | "create" | "overview" | "tasks" | "workspace" | "stage";
 type StageKey = "source" | "adaptation" | "script" | "assets" | "storyboard" | "generation" | "delivery";
 type Route = {
   workspace: Workspace;
@@ -54,7 +55,7 @@ const capabilityNav: NavItem[] = [
   { label: "运行与诊断", icon: Activity, capSection: "diagnostics" },
 ];
 
-const projects = [
+const initialProjects = [
   { name: "长夜行", type: "玄幻 · 72 集规划", status: "制作中", progress: 68, updated: "今天 09:12", owner: "林知远" },
   { name: "山海纪事", type: "奇幻 · 36 集规划", status: "规划中", progress: 32, updated: "昨天 16:40", owner: "林知远" },
   { name: "雾都来信", type: "悬疑 · 24 集规划", status: "草稿", progress: 12, updated: "11 月 26 日", owner: "周予安" },
@@ -82,6 +83,7 @@ function parseHash(): Route {
     return { ...DEFAULT_ROUTE, workspace: "capability", page: "overview", section: CAP_SECTIONS.includes(candidate) ? candidate : "skill" };
   }
   if (parts[0] === "tasks") return { ...DEFAULT_ROUTE, workspace: "tasks", page: "tasks" };
+  if (parts[0] === "business" && parts[1] === "create") return { ...DEFAULT_ROUTE, workspace: "business", page: "create" };
   if (parts[0] === "business" && parts[1] === "stage") {
     const candidate = (parts[2] || "source") as StageKey;
     return { ...DEFAULT_ROUTE, workspace: "business", page: "stage", stage: STAGE_KEYS.includes(candidate) ? candidate : "source", project };
@@ -95,6 +97,7 @@ function parseHash(): Route {
 function routeHash(r: Route): string {
   if (r.workspace === "capability") return `#/capability/${r.section}`;
   if (r.workspace === "tasks") return "#/tasks";
+  if (r.page === "create") return "#/business/create";
   if (r.page === "stage") return `#/business/stage/${r.stage}?project=${encodeURIComponent(r.project)}`;
   if (r.page === "workspace") return `#/business/workspace?project=${encodeURIComponent(r.project)}`;
   return "#/business/projects";
@@ -102,6 +105,7 @@ function routeHash(r: Route): string {
 
 export default function App() {
   const [route, setRoute] = useState<Route>(parseHash);
+  const [projects, setProjects] = useState(initialProjects);
   const { workspace, page, stage, section, project } = route;
   const [projectMenu, setProjectMenu] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
@@ -159,6 +163,16 @@ export default function App() {
 
   const openWorkspace = (name?: string) => navigate({ workspace: "business", page: "workspace", project: name || project });
 
+  const startCreateProject = () => navigate({ workspace: "business", page: "create" });
+
+  const handleCreateProject = (data: NewProjectData) => {
+    const created = { name: data.name, type: data.genre + " · " + data.episodes + " 集规划", status: "草稿", progress: 0, updated: "刚刚", owner: "林知远" };
+    setProjects((current) => [created, ...current]);
+    setProjectMode("empty");
+    navigate({ workspace: "business", page: "workspace", project: data.name });
+    announce("项目已创建，已进入空项目工作台（模拟数据）");
+  };
+
   const announce = (message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 2600);
@@ -166,9 +180,9 @@ export default function App() {
 
   const isBusiness = workspace === "business";
   const isCapability = workspace === "capability";
-  const sectionTitle = isCapability ? SECTION_TITLE[section] : page === "projects" ? "项目中心" : page === "workspace" ? "项目工作台" : page === "stage" ? stageKeyToName[stage] : "任务中心";
+  const sectionTitle = isCapability ? SECTION_TITLE[section] : page === "projects" ? "项目中心" : page === "create" ? "新建项目" : page === "workspace" ? "项目工作台" : page === "stage" ? stageKeyToName[stage] : "任务中心";
   const crumbs = isBusiness
-    ? ["业务工作空间", ...(page === "projects" ? [] : [`《${project}》`]), sectionTitle]
+    ? ["业务工作空间", ...(page === "projects" || page === "create" ? [] : [`《${project}》`]), sectionTitle]
     : isCapability ? ["能力工作空间", sectionTitle] : ["平台", "任务中心"];
   const canvasStatus = page === "workspace"
     ? projectMode === "empty" ? "空项目" : projectMode === "review" ? "待确认" : projectMode === "issue" ? "有异常" : "制作中"
@@ -256,7 +270,7 @@ export default function App() {
                       {project === item.name && <span className="selected-mark">✓</span>}
                     </button>
                   ))}
-                  <button className="dropdown-create" onClick={() => announce("新建项目流程为原型预览")}><Plus size={14} /> 新建项目</button>
+                  <button className="dropdown-create" onClick={startCreateProject}><Plus size={14} /> 新建项目</button>
                 </div>
               )}
             </div>
@@ -328,7 +342,7 @@ export default function App() {
               <div className="page-content">
                 <div className="welcome-row">
                   <div><h1>项目中心</h1><p>管理你的漫剧项目，持续推进从原著到成片的创作流程。</p></div>
-                  <button className="primary-button" onClick={() => announce("新建项目流程为原型预览")}><Plus size={17} /> 新建项目</button>
+                  <button className="primary-button" onClick={startCreateProject}><Plus size={17} /> 新建项目</button>
                 </div>
 
                 <div className="stat-grid">
@@ -360,6 +374,8 @@ export default function App() {
 
               </div>
             )}
+
+            {page === "create" && <ProjectCreate onCancel={() => navigate({ page: "projects" })} onCreate={handleCreateProject} />}
 
             {page === "workspace" && (
               <ProjectWorkspace
