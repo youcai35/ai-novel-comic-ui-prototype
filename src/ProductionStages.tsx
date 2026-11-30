@@ -160,6 +160,22 @@ export default function ProductionStages({
   const [selectedPrompt, setSelectedPrompt] = useState("剧本初稿生成 Prompt · V1.3");
   const [selectedProfile, setSelectedProfile] = useState("主文本生成 Profile · V3");
   const [showAdvancedExecution, setShowAdvancedExecution] = useState(false);
+  const [adaptationTab, setAdaptationTab] = useState("改编定位");
+  const [adaptationDirection, setAdaptationDirection] = useState("保留原著悬疑主线与人物关系，以更紧凑的视觉叙事强化开篇冲突，突出主角的身份谜团。");
+  const [adaptationGenre, setAdaptationGenre] = useState("东方悬疑 · 奇幻");
+  const [adaptationAudience, setAdaptationAudience] = useState("18–35 岁泛二次元用户");
+  const [adaptationFormat, setAdaptationFormat] = useState("竖屏动态漫");
+  const [adaptationTargetCount, setAdaptationTargetCount] = useState("24");
+  const [adaptationEpisodes, setAdaptationEpisodes] = useState(() => isEmptyProject ? [] : [
+    { id: "ad-01", title: "雨夜来客", event: "主角收到匿名信件", hook: "门后出现陌生人", status: "已确认" },
+    { id: "ad-02", title: "旧城迷局", event: "调查旧城失踪事件", hook: "线索指向旧书店", status: "已确认" },
+    { id: "ad-03", title: "长夜初醒", event: "发现钥匙隐藏秘密", hook: "信件署名竟是自己", status: "待确认" },
+    { id: "ad-04", title: "暗流涌动", event: "对立人物正式登场", hook: "身份被当面揭穿", status: "草稿" },
+  ]);
+  const [selectedAdaptationEpisode, setSelectedAdaptationEpisode] = useState("ad-01");
+  const [adaptationVersion, setAdaptationVersion] = useState(2);
+  const [adaptationSaved, setAdaptationSaved] = useState(true);
+  const [adaptationConfirmed, setAdaptationConfirmed] = useState(false);
 
   const current = stageDefinitions.find((item) => item.key === stage)!;
   const currentEpisode = episodes.find((item) => item.id === episode)!;
@@ -272,35 +288,110 @@ export default function ProductionStages({
     </>
   );
 
-  const renderAdaptation = () => (
-    <>
-      <div className="ps-subnav">
-        {["改编定位", "故事设定", "角色关系", "分集规划"].map((item, index) => <button key={item} className={filter === item || (filter === "全部" && index === 0) ? "active" : ""} onClick={() => setFilter(item)}>{item}</button>)}
-        <span className="ps-version">当前规划版本：<b>V2</b></span>
-      </div>
-      <div className="ps-two-col">
-        <Panel title="改编定位" eyebrow="ADAPTATION DIRECTION" action={<Badge tone="success">已保存</Badge>}>
-          <div className="ps-form-grid">
-            <label>作品类型<input defaultValue="东方悬疑 · 奇幻" /></label>
-            <label>目标受众<input defaultValue="18–35 岁泛二次元用户" /></label>
-            <label>内容形式<select defaultValue="竖屏动态漫"><option>竖屏动态漫</option><option>横屏漫剧</option></select></label>
-            <label>计划集数<input defaultValue="24 集" /></label>
-          </div>
-          <label className="ps-field-full">改编核心方向<textarea defaultValue="保留原著悬疑主线与人物关系，以更紧凑的视觉叙事强化开篇冲突，突出主角的身份谜团。" /></label>
-        </Panel>
-        <Panel title="改编原则" eyebrow="CREATIVE PRINCIPLES">
-          {["保留原著核心人物动机", "强化前 3 集的故事钩子", "每集设置明确的戏剧冲突", "控制支线数量，突出主线", "保持世界观规则前后一致"].map((item, index) => <div className="ps-check-row" key={item}><span className="ps-check">✓</span><span>{item}</span><small>原则 {index + 1}</small></div>)}
-        </Panel>
-      </div>
-      <Panel title="分集规划" eyebrow="EPISODE OUTLINE" action={<button className="ps-button primary" onClick={() => openModal("新增分集规划")}>＋ 新增分集</button>}>
-        <div className="ps-table-wrap">
-          <table className="ps-table"><thead><tr><th>集数</th><th>标题</th><th>核心事件</th><th>结尾钩子</th><th>状态</th><th /></tr></thead><tbody>
-            {episodes.map((item, index) => <tr key={item.id}><td>{item.name}</td><td><b>{["雨夜来客", "旧城迷局", "长夜初醒", "暗流涌动"][index]}</b></td><td>{["主角收到匿名信件", "调查旧城失踪事件", "发现钥匙隐藏秘密", "对立人物正式登场"][index]}</td><td>{["门后出现陌生人", "线索指向旧书店", "信件署名竟是自己", "身份被当面揭穿"][index]}</td><td><Badge tone={index < 2 ? "success" : index === 2 ? "info" : "neutral"}>{index < 2 ? "已确认" : index === 2 ? "待确认" : "草稿"}</Badge></td><td><button className="ps-link" onClick={() => openModal(`${item.name}规划详情`)}>编辑</button></td></tr>)}
-          </tbody></table>
+  const renderAdaptation = () => {
+    const selectedOutline = adaptationEpisodes.find((item) => item.id === selectedAdaptationEpisode) || adaptationEpisodes[0];
+    const updateOutline = (field: "title" | "event" | "hook", value: string) => {
+      if (!selectedOutline) return;
+      setAdaptationEpisodes((items) => items.map((item) => item.id === selectedOutline.id ? { ...item, [field]: value, status: "草稿" } : item));
+      setAdaptationSaved(false);
+      setAdaptationConfirmed(false);
+    };
+    const addOutline = () => {
+      const id = `ad-${Date.now()}`;
+      setAdaptationEpisodes((items) => [...items, { id, title: `第 ${String(items.length + 1).padStart(2, "0")} 集待命名`, event: "", hook: "", status: "草稿" }]);
+      setSelectedAdaptationEpisode(id);
+      setAdaptationTab("分集规划");
+      setAdaptationSaved(false);
+    };
+    const moveOutline = (index: number, offset: number) => {
+      const next = [...adaptationEpisodes];
+      const target = index + offset;
+      if (target < 0 || target >= next.length) return;
+      [next[index], next[target]] = [next[target], next[index]];
+      setAdaptationEpisodes(next);
+      setAdaptationSaved(false);
+      setAdaptationConfirmed(false);
+    };
+    const removeOutline = (id: string) => {
+      setAdaptationEpisodes((items) => items.filter((item) => item.id !== id));
+      if (selectedAdaptationEpisode === id) setSelectedAdaptationEpisode("");
+      setAdaptationSaved(false);
+      setAdaptationConfirmed(false);
+      announce("分集已移除（模拟），可继续调整规划");
+    };
+    const saveVersion = () => {
+      setAdaptationVersion((version) => version + 1);
+      setAdaptationSaved(true);
+      setAdaptationConfirmed(false);
+      announce(`改编规划已保存为 V${adaptationVersion + 1}（模拟版本）`);
+    };
+    return (
+      <>
+        <div className="ps-adaptation-heading">
+          <div><div className="ps-eyebrow">ADAPTATION WORKSPACE</div><h2>把原著理解转化为可执行的故事方案</h2><p>{isEmptyProject ? "当前项目尚无原著理解成果。可以先建立规划草稿，导入并理解原著后再补充依据。" : "基于原著梗概、人物关系与世界观，逐步形成改编定位和分集结构。"}</p></div>
+          <div className="ps-adaptation-version"><small>当前规划版本</small><b>V{adaptationVersion}</b><Badge tone={adaptationConfirmed ? "success" : adaptationSaved ? "info" : "warning"}>{adaptationConfirmed ? "已确认" : adaptationSaved ? "已保存" : "未保存修改"}</Badge></div>
         </div>
-      </Panel>
-    </>
-  );
+        <div className="ps-adaptation-source">
+          <span className="ps-adaptation-source-icon">↗</span>
+          <div><b>上游依据：原著理解成果</b><small>{isEmptyProject ? "尚未形成 · 当前为无原著依据的规划草稿" : "故事梗概 · 世界观设定 · 核心人物档案 · 人物关系图谱"}</small></div>
+          <button className="ps-link" onClick={() => changeStage("source")}>查看原著理解 →</button>
+        </div>
+        <div className="ps-subnav">
+          {["改编定位", "故事设定", "角色关系", "分集规划"].map((item) => <button key={item} className={adaptationTab === item ? "active" : ""} onClick={() => setAdaptationTab(item)}>{item}</button>)}
+          <span className="ps-version">版本 V{adaptationVersion}</span>
+        </div>
+        {adaptationTab === "改编定位" && <div className="ps-two-col">
+          <Panel title="改编定位" eyebrow="ADAPTATION DIRECTION">
+            <div className="ps-form-grid">
+              <label>作品类型<input value={adaptationGenre} onChange={(e) => { setAdaptationGenre(e.target.value); setAdaptationSaved(false); }} /></label>
+              <label>目标受众<input value={adaptationAudience} onChange={(e) => { setAdaptationAudience(e.target.value); setAdaptationSaved(false); }} /></label>
+              <label>内容形式<select value={adaptationFormat} onChange={(e) => { setAdaptationFormat(e.target.value); setAdaptationSaved(false); }}><option>竖屏动态漫</option><option>横屏漫剧</option><option>短篇动态漫</option></select></label>
+              <label>计划集数<input type="number" min="1" max="200" value={adaptationTargetCount} onChange={(e) => { setAdaptationTargetCount(e.target.value); setAdaptationSaved(false); }} /></label>
+            </div>
+            <label className="ps-field-full">改编核心方向<textarea value={adaptationDirection} onChange={(e) => { setAdaptationDirection(e.target.value); setAdaptationSaved(false); }} /></label>
+            <div className="ps-adaptation-inline-actions"><button className="ps-button primary" onClick={saveVersion}>保存为新版本</button><span>编辑内容暂存在当前原型会话中</span></div>
+          </Panel>
+          <Panel title="改编原则" eyebrow="CREATIVE PRINCIPLES">
+            {["保留原著核心人物动机", "强化前 3 集的故事钩子", "每集设置明确的戏剧冲突", "控制支线数量，突出主线", "保持世界观规则前后一致"].map((item, index) => <div className="ps-check-row" key={item}><span className="ps-check">✓</span><span>{item}</span><small>原则 {index + 1}</small></div>)}
+          </Panel>
+        </div>}
+        {adaptationTab === "故事设定" && <div className="ps-two-col">
+          <Panel title="故事设定" eyebrow="STORY BIBLE">
+            <label className="ps-field-full">故事核心方向<textarea value={adaptationDirection} onChange={(e) => { setAdaptationDirection(e.target.value); setAdaptationSaved(false); }} /></label>
+            <div className="ps-detail-meta"><span>作品类型</span><b>{adaptationGenre || "尚未填写"}</b></div>
+            <div className="ps-detail-meta"><span>内容形式</span><b>{adaptationFormat}</b></div>
+            <div className="ps-detail-meta"><span>计划集数</span><b>{adaptationTargetCount || "待定"} 集</b></div>
+          </Panel>
+          <Panel title="设定依据" eyebrow="SOURCE REFERENCES">
+            <div className="ps-reference-card"><Badge tone={isEmptyProject ? "warning" : "success"}>{isEmptyProject ? "待补充" : "已引用"}</Badge><b>世界观与核心冲突</b><p>{isEmptyProject ? "导入原著并完成理解分析后，可在此查看原著设定并建立引用。" : "引用自原著理解成果包 · 世界观设定 / 核心冲突"}</p></div>
+            <div className="ps-reference-card"><Badge tone={isEmptyProject ? "warning" : "success"}>{isEmptyProject ? "待补充" : "已引用"}</Badge><b>故事梗概</b><p>{isEmptyProject ? "当前没有可引用的原著梗概。" : "引用自原著理解成果包 · 故事梗概 V1"}</p></div>
+          </Panel>
+        </div>}
+        {adaptationTab === "角色关系" && <div className="ps-two-col">
+          <Panel title="角色设定与关系" eyebrow="CHARACTER RELATIONSHIPS">
+            {isEmptyProject ? <EmptyState title="尚无原著人物档案" description="当前项目还没有原著理解成果。完成原著导入与分析后，人物档案和关系线索会在这里呈现。" action="返回原著理解" onAction={() => changeStage("source")} /> : characters.map((character) => <div className="ps-character-reference" key={character.name}><span className={`ps-character-avatar ${character.color}`}>{character.name.slice(0,1)}</span><div><b>{character.name} <small>{character.role}</small></b><p>{character.description}</p><span>来源：原著理解 · 核心人物档案 · {character.version}</span></div><Badge tone="success">继承引用</Badge></div>)}
+          </Panel>
+          <Panel title="关系与改编备注" eyebrow="RELATIONSHIP NOTES">
+            {isEmptyProject ? <p className="ps-muted-line">暂无可引用的人物关系图谱。这里不会预置与空项目不符的示例角色。</p> : <><div className="ps-relationship-map"><span>沈知夜</span><i>调查 / 合作</i><span>林晚</span><i>对立 / 利益冲突</i><span>顾长川</span></div><p className="ps-muted-line">关系信息来自原著理解成果，当前展示为引用关系示意；改编阶段可补充人物动机变化。</p></>}
+          </Panel>
+        </div>}
+        {adaptationTab === "分集规划" && <div className="ps-two-col ps-adaptation-outline-layout">
+          <Panel title="分集大纲" eyebrow="EPISODE OUTLINE" action={<button className="ps-button primary" onClick={addOutline}>＋ 新增分集</button>}>
+            {adaptationEpisodes.length ? <div className="ps-outline-list">{adaptationEpisodes.map((item, index) => <div key={item.id} className={selectedAdaptationEpisode === item.id ? "ps-outline-item active" : "ps-outline-item"}><button className="ps-outline-select" onClick={() => setSelectedAdaptationEpisode(item.id)}><span>{String(index + 1).padStart(2, "0")}</span><b>{item.title}</b><small>{item.event || "尚未填写核心事件"}</small><Badge tone={item.status === "已确认" ? "success" : item.status === "待确认" ? "info" : "neutral"}>{item.status}</Badge></button><div className="ps-outline-order"><button disabled={index === 0} onClick={() => moveOutline(index, -1)} title="上移">↑</button><button disabled={index === adaptationEpisodes.length - 1} onClick={() => moveOutline(index, 1)} title="下移">↓</button><button onClick={() => removeOutline(item.id)} title="移除分集">×</button></div></div>)}</div> : <EmptyState title="还没有分集规划" description="可以先创建规划草稿；原著资料补充后，再完善每集事件和结尾钩子。" action="新增第一集" onAction={addOutline} />}
+          </Panel>
+          <Panel title="分集详情" eyebrow="OUTLINE DETAIL">
+            {selectedOutline ? <><div className="ps-outline-detail-head"><Badge tone="info">{adaptationEpisodes.findIndex((item) => item.id === selectedOutline.id) + 1} / {adaptationEpisodes.length} 集</Badge><span>编辑即形成未保存修改</span></div><label>分集标题<input value={selectedOutline.title} onChange={(e) => updateOutline("title", e.target.value)} /></label><label>核心事件<textarea value={selectedOutline.event} onChange={(e) => updateOutline("event", e.target.value)} /></label><label>结尾钩子<textarea value={selectedOutline.hook} onChange={(e) => updateOutline("hook", e.target.value)} /></label><div className="ps-adaptation-inline-actions"><button className="ps-button" onClick={() => setAdaptationEpisodes((items) => items.map((item) => item.id === selectedOutline.id ? { ...item, status: "待确认" } : item))}>标记待确认</button><button className="ps-button primary" onClick={() => { setAdaptationEpisodes((items) => items.map((item) => item.id === selectedOutline.id ? { ...item, status: "已确认" } : item)); setAdaptationSaved(false); }}>确认本集大纲</button></div></> : <EmptyState title="选择一集开始编辑" description="在左侧选择分集，或新增一集开始规划。" />}
+          </Panel>
+        </div>}
+        <div className="ps-adaptation-footer">
+          <span>{adaptationEpisodes.length} 集规划 · {adaptationEpisodes.filter((item) => item.status === "已确认").length} 集已确认 · {isEmptyProject ? "原著依据待补充" : "已关联原著理解成果"}</span>
+          <div><button className="ps-button" onClick={() => openModal("改编规划版本历史")}>版本历史</button><button className="ps-button" onClick={saveVersion}>保存草稿</button><button className="ps-button primary" disabled={!adaptationSaved || adaptationEpisodes.length === 0} onClick={() => { setAdaptationConfirmed(true); setAdaptationEpisodes((items) => items.map((item) => ({ ...item, status: "已确认" }))); announce("改编方案已确认（模拟），可进入剧本创作"); }}>确认方案</button><button className="ps-button primary" disabled={!adaptationConfirmed} onClick={() => changeStage("script")}>进入剧本创作 →</button></div>
+        </div>
+        <div className="ps-config-note">原型模拟：规划内容、版本与确认状态仅保存在当前页面会话，不会写入服务端。确认后可在剧本创作阶段查看本阶段成果概览。</div>
+      </>
+    );
+  };
+
 
   const renderScript = () => (
     <>
@@ -504,7 +595,7 @@ export default function ProductionStages({
       case "delivery": return renderDelivery();
       default: return renderSource();
     }
-  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject]);
+  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed]);
 
   return (
     <div className="ps-shell">
