@@ -320,7 +320,6 @@ export default function ProductionStages({
       setAdaptationTab("分集规划");
       setAdaptationSaved(false);
       setAdaptationConfirmed(false);
-      setAdaptationConfirmed(false);
     };
     const moveOutline = (index: number, offset: number) => {
       const next = [...adaptationEpisodes];
