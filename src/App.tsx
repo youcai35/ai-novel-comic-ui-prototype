@@ -411,10 +411,10 @@ export default function App() {
               />
             )}
 
-            {(page === "workspace" || page === "stage") && (
-              <div style={{ display: page === "stage" ? "block" : "none" }}>
+            {page !== "create" && (
+              <div style={{ display: isBusiness && page === "stage" ? "block" : "none" }}>
                 <ProductionStages
-                  key={project}
+                  key={`${project}-${emptyProjectNames.includes(project) || projectMode === "empty" ? "empty" : "populated"}`}
                   stage={stage}
                   projectName={project}
                   isEmptyProject={emptyProjectNames.includes(project) || projectMode === "empty"}
