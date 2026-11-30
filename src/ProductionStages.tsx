@@ -176,6 +176,12 @@ export default function ProductionStages({
   const [adaptationVersion, setAdaptationVersion] = useState(2);
   const [adaptationSaved, setAdaptationSaved] = useState(true);
   const [adaptationConfirmed, setAdaptationConfirmed] = useState(false);
+  const [customAssets, setCustomAssets] = useState<Array<{ name: string; type: string; description: string; version: string }>>([]);
+  const [assetDescriptions, setAssetDescriptions] = useState<Record<string, string>>({});
+  const [assetDraftName, setAssetDraftName] = useState("");
+  const [assetDraftDescription, setAssetDraftDescription] = useState("");
+  const [showAssetCreate, setShowAssetCreate] = useState(false);
+  const [assetVersion, setAssetVersion] = useState(2);
 
   const current = stageDefinitions.find((item) => item.key === stage)!;
   const scriptEpisodeRows = adaptationEpisodes.length
@@ -451,41 +457,78 @@ export default function ProductionStages({
 
 
   const renderAssets = () => {
-    const assetItems = assetTab === "角色" ? characters : assetTab === "场景" ? scenes : props;
+    const baseAssetItems = assetTab === "角色" ? characters : assetTab === "场景" ? scenes : props;
+    const assetItems = [...(isEmptyProject ? [] : baseAssetItems), ...customAssets.filter((item) => item.type === assetTab)];
+    const selectedItem = assetItems.find((item: any) => item.name === selectedAsset);
+    const selectedDescription = assetDescriptions[selectedAsset] ?? selectedItem?.description ?? "";
+    const saveAsset = () => {
+      if (!selectedAsset) return;
+      setAssetDescriptions((items) => ({ ...items, [selectedAsset]: assetDraftDescription }));
+      setAssetVersion((version) => version + 1);
+      announce(`${selectedAsset}资产已保存为新版本（模拟）`);
+    };
+    const createAsset = () => {
+      if (!assetDraftName.trim()) {
+        announce("请先填写资产名称");
+        return;
+      }
+      const item = { name: assetDraftName.trim(), type: assetTab, description: assetDraftDescription.trim(), version: "V1" };
+      setCustomAssets((items) => [...items, item]);
+      setSelectedAsset(item.name);
+      setAssetDescriptions((items) => ({ ...items, [item.name]: item.description }));
+      setAssetDraftName("");
+      setAssetDraftDescription("");
+      setShowAssetCreate(false);
+      announce(`已新增${assetTab}资产（模拟）`);
+    };
+    if (isEmptyProject && customAssets.length === 0) return (
+      <div className="ps-script-gate">
+        <div className="ps-source-onboarding-icon">◇</div>
+        <div className="ps-eyebrow">VISUAL ASSETS · SOURCE REQUIRED</div>
+        <h2>视觉资产将从已确认的剧本与角色设定中建立</h2>
+        <p>当前空项目尚无可继承的角色、场景和道具。完成原著理解、改编规划与剧本创作后，再从上游成果提取资产，避免展示不属于当前项目的演示数据。</p>
+        <button className="ps-button primary" onClick={() => changeStage("adaptation")}>查看改编规划 →</button>
+      </div>
+    );
     return (
       <>
         <Panel title="视觉资产提取 Skill" eyebrow="PROFESSIONAL CAPABILITY" action={<button className="ps-button" onClick={() => onNavigate?.("capability")}>查看 Skill 配置 →</button>}>
-          <div className="ps-asset-skill-intro"><div><b>统一识别人物、场景与道具</b><p>提取能力负责从故事内容中识别和整理资产；下方资产库负责人工确认、版本管理与后续复用。视觉生成属于后续独立环节。</p></div><button className="ps-button primary" onClick={() => announce("视觉资产提取任务为模拟交互，尚未连接独立提取执行链")}>开始提取（模拟）</button></div>
+          <div className="ps-asset-skill-intro"><div><b>统一识别人物、场景与道具</b><p>提取能力负责从故事内容中识别和整理资产；资产库负责人工确认、版本管理与后续复用。视觉生成属于后续独立环节。</p></div><button className="ps-button primary" onClick={() => announce("视觉资产提取任务为模拟交互，尚未连接独立提取执行链")}>开始提取（模拟）</button></div>
         </Panel>
         <div className="ps-summary-grid">
-          <div className="ps-summary-card"><span>角色资产</span><b>18</b><small>3 个核心角色</small></div>
-          <div className="ps-summary-card"><span>场景资产</span><b>26</b><small>主要场景已整理</small></div>
-          <div className="ps-summary-card"><span>道具资产</span><b>42</b><small>关键道具已标记</small></div>
-          <div className="ps-summary-card"><span>待确认版本</span><b>3</b><small>需要人工检查</small></div>
+          <div className="ps-summary-card"><span>角色资产</span><b>{isEmptyProject ? customAssets.filter((item) => item.type === "角色").length : 18 + customAssets.filter((item) => item.type === "角色").length}</b><small>人物设定与形象引用</small></div>
+          <div className="ps-summary-card"><span>场景资产</span><b>{isEmptyProject ? customAssets.filter((item) => item.type === "场景").length : 26 + customAssets.filter((item) => item.type === "场景").length}</b><small>空间与环境设定</small></div>
+          <div className="ps-summary-card"><span>道具资产</span><b>{isEmptyProject ? customAssets.filter((item) => item.type === "道具").length : 42 + customAssets.filter((item) => item.type === "道具").length}</b><small>剧情关键物件</small></div>
+          <div className="ps-summary-card"><span>当前资产版本</span><b>V{assetVersion}</b><small>本地模拟版本</small></div>
         </div>
         <div className="ps-asset-layout">
           <Panel title="资产分类" eyebrow="ASSET LIBRARY" className="ps-asset-categories">
-            {["角色", "场景", "道具"].map((item) => <button key={item} className={`ps-category ${assetTab === item ? "active" : ""}`} onClick={() => { setAssetTab(item); setSelectedAsset(item === "角色" ? "沈知夜" : item === "场景" ? "旧城街巷" : "旧铜钥匙"); }}><span>{item === "角色" ? "♙" : item === "场景" ? "▧" : "◇"}</span><b>{item}</b><small>{item === "角色" ? "18 项" : item === "场景" ? "26 项" : "42 项"}</small></button>)}
+            {["角色", "场景", "道具"].map((item) => <button key={item} className={`ps-category ${assetTab === item ? "active" : ""}`} onClick={() => { setAssetTab(item); const first = item === "角色" ? (isEmptyProject ? "" : "沈知夜") : item === "场景" ? (isEmptyProject ? "" : "旧城街巷") : (isEmptyProject ? "" : "旧铜钥匙"); setSelectedAsset(first); const found = (item === "角色" ? characters : item === "场景" ? scenes : props).find((asset) => asset.name === first); setAssetDraftDescription(found?.description || ""); }}><span>{item === "角色" ? "♙" : item === "场景" ? "▧" : "◇"}</span><b>{item}</b><small>{(isEmptyProject ? 0 : item === "角色" ? 18 : item === "场景" ? 26 : 42) + customAssets.filter((asset) => asset.type === item).length} 项</small></button>)}
           </Panel>
-          <Panel title={`${assetTab}资产`} eyebrow="ASSET COLLECTION" action={<button className="ps-button primary" onClick={() => openModal(`新增${assetTab}资产`)}>＋ 新增资产</button>} className="ps-asset-list-panel">
+          <Panel title={`${assetTab}资产`} eyebrow="ASSET COLLECTION" action={<button className="ps-button primary" onClick={() => { setAssetDraftName(""); setAssetDraftDescription(""); setShowAssetCreate(!showAssetCreate); }}>＋ 新增资产</button>} className="ps-asset-list-panel">
+            {showAssetCreate && <div className="ps-asset-create"><label>资产名称<input value={assetDraftName} onChange={(e) => setAssetDraftName(e.target.value)} placeholder={`输入${assetTab}名称`} /></label><label>资产描述<textarea value={assetDraftDescription} onChange={(e) => setAssetDraftDescription(e.target.value)} placeholder="补充设定、外观或用途..." /></label><div><button className="ps-button" onClick={() => setShowAssetCreate(false)}>取消</button><button className="ps-button primary" onClick={createAsset}>创建资产</button></div></div>}
             <div className="ps-asset-grid">
-              {assetItems.map((item: any, index) => <button key={item.name} className={`ps-asset-card ${selectedAsset === item.name ? "selected" : ""}`} onClick={() => setSelectedAsset(item.name)}>
+              {assetItems.map((item: any, index) => <button key={item.name} className={`ps-asset-card ${selectedAsset === item.name ? "selected" : ""}`} onClick={() => { setSelectedAsset(item.name); setAssetDraftDescription(assetDescriptions[item.name] ?? item.description ?? ""); }}>
                 <div className={`ps-asset-art art-${index}`}><span>{assetTab === "角色" ? "♙" : assetTab === "场景" ? "▧" : "◇"}</span></div>
                 <div className="ps-asset-card-copy"><b>{item.name}</b><small>{item.role || item.type || item.description}</small><span>{item.version || "当前版本 V1"}</span></div>
               </button>)}
+              {!assetItems.length && <EmptyState title="此分类还没有资产" description="新增资产后，可在此维护设定并形成版本。" action="新增资产" onAction={() => setShowAssetCreate(true)} />}
             </div>
           </Panel>
           <Panel title="资产详情" eyebrow="ASSET DETAIL" className="ps-asset-detail">
-            <div className="ps-detail-art"><span>{assetTab === "角色" ? "♙" : assetTab === "场景" ? "▧" : "◇"}</span></div>
-            <h4>{selectedAsset}</h4>
-            <p>{assetItems.find((item: any) => item.name === selectedAsset)?.description || "资产描述与视觉设定"}</p>
-            <div className="ps-detail-meta"><span>当前版本</span><b>V2</b></div>
-            <div className="ps-detail-meta"><span>关联项目</span><b>《长夜行》</b></div>
-            <div className="ps-detail-meta"><span>引用状态</span><Badge tone="info">已被引用</Badge></div>
-            <button className="ps-button primary full" onClick={() => openModal(`${selectedAsset}资产编辑`)}>编辑资产</button>
-            <button className="ps-button full" onClick={() => openModal(`${selectedAsset}版本历史`)}>查看版本历史</button>
+            {selectedItem ? <>
+              <div className="ps-detail-art"><span>{assetTab === "角色" ? "♙" : assetTab === "场景" ? "▧" : "◇"}</span></div>
+              <h4>{selectedAsset}</h4>
+              <div className="ps-detail-meta"><span>当前版本</span><b>V{assetVersion}</b></div>
+              <div className="ps-detail-meta"><span>关联项目</span><b>{projectName}</b></div>
+              <div className="ps-detail-meta"><span>来源引用</span><Badge tone={isEmptyProject ? "info" : "success"}>{isEmptyProject ? "手动创建" : "上游成果引用"}</Badge></div>
+              <label className="ps-asset-description">资产描述<textarea value={assetDraftDescription || selectedDescription} onChange={(e) => setAssetDraftDescription(e.target.value)} /></label>
+              <button className="ps-button primary full" onClick={saveAsset}>保存新版本</button>
+              <button className="ps-button full" onClick={() => openModal(`${selectedAsset}版本历史`)}>查看版本历史</button>
+            </> : <EmptyState title="选择或创建资产" description="选择左侧资产查看设定，或新增当前分类的资产。" />}
           </Panel>
         </div>
+        <div className="ps-config-note">原型模拟：资产编辑与版本仅保存在当前页面会话；尚未接入对象存储、真实素材文件或资产服务。</div>
       </>
     );
   };
@@ -613,7 +656,7 @@ export default function ProductionStages({
       case "delivery": return renderDelivery();
       default: return renderSource();
     }
-  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed]);
+  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed, customAssets, assetDescriptions, assetDraftName, assetDraftDescription, showAssetCreate, assetVersion]);
 
   return (
     <div className="ps-shell">
