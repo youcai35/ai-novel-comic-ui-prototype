@@ -544,7 +544,7 @@ export default function ProductionStages({
       setStoryboardSaved(false);
     };
     const addShot = () => {
-      const id = `S${String(storyboardShots.length + 1).padStart(2, "0")}`;
+      const id = `S${String(Date.now()).slice(-4)}`;
       const item = { id, scene: "待选择场景", size: "中景", camera: "固定镜头", duration: "3s", description: "补充本镜头的画面内容与动作。" };
       setStoryboardShots((items) => [...items, item]);
       setSelectedShot(id);
