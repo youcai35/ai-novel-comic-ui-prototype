@@ -3,7 +3,7 @@ import {
   Activity, Archive, Bell, BookOpen, Boxes, ChevronDown, CircleHelp,
   Clapperboard, Clock3, FileText, FolderKanban, Gauge, Layers3,
   LogOut, PanelLeftClose, Plus, Settings2, ShieldCheck,
-  Sparkles, Users, Workflow, X, Zap
+  Search, Sparkles, Users, Workflow, X, Zap
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import ProjectWorkspace from "./ProjectWorkspace";
@@ -106,6 +106,9 @@ function routeHash(r: Route): string {
 export default function App() {
   const [route, setRoute] = useState<Route>(parseHash);
   const [projects, setProjects] = useState(initialProjects);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectStatusFilter, setProjectStatusFilter] = useState("全部项目");
+  const [activeProjectMenu, setActiveProjectMenu] = useState<string | null>(null);
   const { workspace, page, stage, section, project } = route;
   const [projectMenu, setProjectMenu] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
@@ -193,6 +196,12 @@ export default function App() {
       : section === "diagnostics" ? "查看能力验证与业务生产任务的运行记录。"
         : KIND_META[section].intro;
   const nav = isBusiness ? businessNav : capabilityNav;
+  const visibleProjects = projects.filter((item) => {
+    const matchesSearch = `${item.name} ${item.type} ${item.owner}`.toLowerCase().includes(projectSearch.trim().toLowerCase());
+    const matchesStatus = projectStatusFilter === "全部项目" || item.status === projectStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
+  const projectStatusFilters = ["全部项目", "制作中", "规划中", "草稿", "已归档"];
 
   return (
     <div className="app-shell">
@@ -346,29 +355,34 @@ export default function App() {
                 </div>
 
                 <div className="stat-grid">
-                  <div className="stat-card"><span>全部项目</span><strong>08</strong><small>累计创建项目</small></div>
-                  <div className="stat-card"><span>进行中</span><strong>03</strong><small>正在推进制作</small></div>
+                  <div className="stat-card"><span>全部项目</span><strong>{String(projects.length).padStart(2, "0")}</strong><small>当前模拟项目</small></div>
+                  <div className="stat-card"><span>进行中</span><strong>{String(projects.filter((item) => item.status === "制作中" || item.status === "规划中").length).padStart(2, "0")}</strong><small>正在推进制作</small></div>
                   <div className="stat-card"><span>待处理任务</span><strong>12</strong><small>需要关注的工作</small></div>
                   <div className="stat-card"><span>本周完成</span><strong>26</strong><small>已完成生产节点</small></div>
                 </div>
 
                 <section className="content-section">
-                  <div className="section-heading"><div><h2>最近项目</h2><p>继续上次的创作进度</p></div><button className="text-button" onClick={() => announce("项目列表为原型预览")}>查看全部项目 →</button></div>
+                  <div className="section-heading"><div><h2>项目列表</h2><p>搜索项目，按状态筛选并继续创作</p></div><button className="text-button" onClick={() => { setProjectSearch(""); setProjectStatusFilter("全部项目"); }}>重置筛选</button></div>
+                  <div className="project-list-toolbar">
+                    <label className="project-search"><Search size={15} /><input value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)} placeholder="搜索项目名称、题材或归属人员" /></label>
+                    <div className="project-status-filters">{projectStatusFilters.map((filter) => <button key={filter} className={projectStatusFilter === filter ? "active" : ""} onClick={() => setProjectStatusFilter(filter)}>{filter}</button>)}</div>
+                  </div>
                   <div className="project-grid">
-                    {projects.map((item, index) => (
+                    {visibleProjects.map((item, index) => (
                       <article className="project-card" key={item.name}>
-                        <div className={`project-cover cover-${index + 1}`}><span>{["长夜行", "山海纪事", "雾都来信"][index]}</span><small>AI COMIC PROJECT</small></div>
+                        <div className={`project-cover cover-${(index % 3) + 1}`}><span>{item.name}</span><small>AI COMIC PROJECT</small></div>
                         <div className="project-card-body">
-                          <div className="project-card-title"><h3>{item.name}</h3><button className="icon-button tiny" onClick={() => announce("项目操作菜单为原型预览")}><MoreHorizontalIcon /></button></div>
+                          <div className="project-card-title"><h3>{item.name}</h3><div className="project-card-menu-wrap"><button className="icon-button tiny" aria-label={`打开${item.name}项目菜单`} onClick={() => setActiveProjectMenu(activeProjectMenu === item.name ? null : item.name)}><MoreHorizontalIcon /></button>{activeProjectMenu === item.name && <div className="project-card-menu"><button onClick={() => { setActiveProjectMenu(null); openWorkspace(item.name); }}>进入项目工作台</button><button onClick={() => { setProjects((current) => current.map((projectItem) => projectItem.name === item.name ? { ...projectItem, status: "已归档", updated: "刚刚" } : projectItem)); setActiveProjectMenu(null); announce(`「${item.name}」已归档（模拟操作）`); }}>归档项目</button></div>}</div></div>
                           <p>{item.type}</p>
                           <div className="project-owner-line"><Users size={13} /> 归属人员：{item.owner}</div>
-                          <div className="project-status"><span className={`status-dot status-${index}`} />{item.status}<span className="updated">{item.updated}</span></div>
+                          <div className="project-status"><span className={`status-dot status-${index % 3}`} />{item.status}<span className="updated">{item.updated}</span></div>
                           <div className="progress-label"><span>制作进度</span><strong>{item.progress}%</strong></div>
                           <div className="progress-track"><div style={{ width: `${item.progress}%` }} /></div>
                           <button className="open-project" onClick={() => openWorkspace(item.name)}>进入项目 <span>→</span></button>
                         </div>
                       </article>
                     ))}
+                    {visibleProjects.length === 0 && <div className="project-list-empty"><strong>没有找到匹配的项目</strong><span>试试调整搜索内容或切换项目状态筛选。</span><button onClick={() => { setProjectSearch(""); setProjectStatusFilter("全部项目"); }}>清除筛选条件</button></div>}
                   </div>
                 </section>
 

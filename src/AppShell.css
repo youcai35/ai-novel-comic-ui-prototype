@@ -162,3 +162,21 @@
 
 .project-owner-line{display:flex;align-items:center;gap:5px;margin-top:7px;color:#8b96a5;font-size:10px}
 .project-owner-line svg{color:#9aa6b5}
+
+
+/* 项目中心：搜索、状态筛选与项目卡片操作 */
+.project-list-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:-4px 0 17px;flex-wrap:wrap}
+.project-search{display:flex;align-items:center;gap:8px;min-width:240px;max-width:360px;flex:1;border:1px solid #e5e9ef;background:#fff;border-radius:8px;padding:0 11px;height:36px;color:#98a2b1}
+.project-search input{border:0;outline:0;background:transparent;width:100%;font:inherit;font-size:11px;color:#354154}
+.project-search:focus-within{border-color:#9bb0e8;box-shadow:0 0 0 3px #edf2ff}
+.project-status-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.project-status-filters button{border:1px solid transparent;background:transparent;border-radius:7px;padding:7px 10px;color:#8490a0;font-size:10px;cursor:pointer}
+.project-status-filters button.active{border-color:#dce5fb;background:#f1f5ff;color:#365fc5;font-weight:650}
+.project-card-menu-wrap{position:relative}
+.project-card-menu{position:absolute;right:0;top:28px;z-index:8;min-width:138px;padding:5px;background:#fff;border:1px solid #e8ebf0;border-radius:8px;box-shadow:0 8px 24px #24324a18}
+.project-card-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 9px;border-radius:5px;color:#586477;font-size:10px;cursor:pointer}
+.project-card-menu button:hover{background:#f4f6fa;color:#315fce}
+.project-list-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 16px;border:1px dashed #e0e5ed;border-radius:12px;color:#8d97a6;font-size:11px}
+.project-list-empty strong{font-size:13px;color:#596579}
+.project-list-empty button{border:0;background:transparent;color:#4169c9;font-size:11px;cursor:pointer;margin-top:4px}
+@media(max-width:620px){.project-list-toolbar{align-items:stretch}.project-search{max-width:none}.project-status-filters{overflow-x:auto;flex-wrap:nowrap}.project-status-filters button{white-space:nowrap}}
