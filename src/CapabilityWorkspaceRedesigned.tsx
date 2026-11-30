@@ -92,7 +92,7 @@ export default function CapabilityWorkspaceRedesigned({section,onSectionChange,o
     setMessage("已选择 ZIP 文件。当前原型仅演示导入检查与确认界面，不会解压或写入文件。");
   };
   const confirmImport = () => { updateSkill({draft:true,updated:"刚刚"});setModal(null);setMessage("导入操作已在原型中模拟；真实 ZIP 解压、结构校验与文件替换尚未接入。"); };
-  const publish = () => { updateSkill({published:"V"+(Number(skill.published.replace("V","").split(".")[0]||0)+1)+".0",draft:false,updated:"刚刚"});setModal(null);setView("detail");setMessage("模拟发布完成。正式系统应生成不可变版本，不修改历史版本。"); };
+  const publish = () => { const parts=skill.published.startsWith("V")?skill.published.slice(1).split(".").map(Number):[1,0]; const next=skill.published==="尚未发布"?"V1.0":"V"+parts[0]+"."+(parts[1]+1); updateSkill({published:next,draft:false,updated:"刚刚"});setModal(null);setView("detail");setMessage("模拟发布完成。正式系统应生成不可变版本，不修改历史版本。"); };
   const exportZip = () => setMessage("ZIP 导出入口已设计；当前原型未接入真实打包与下载。");
   const fileKeys=Object.keys(skill.files);
   const selectFile=(name:string)=>{setFileName(name);setFileDraft(skill.files[name]||"");setShowPreview(false);};
