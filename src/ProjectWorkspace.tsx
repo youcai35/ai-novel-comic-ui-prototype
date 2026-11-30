@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 import "./ProjectWorkspace.css";
 
 type StageStatus = "完成" | "进行中" | "待开始" | "待确认" | "有异常";
-type DemoMode = "production" | "empty" | "issue";
+type DemoMode = "production" | "empty" | "review" | "issue";
 
 type Stage = {
   name: string;
@@ -97,6 +97,10 @@ export default function ProjectWorkspace({
       }));
     }
 
+    if (mode === "review") {
+      return initialStages.map((stage) => stage.name === "剧本创作" ? { ...stage, status: "待确认" as StageStatus, detail: "第 03 集剧本 V2 等待负责人确认" } : stage);
+    }
+
     if (mode === "issue") {
       return initialStages.map((stage) =>
         stage.name === "剧本创作"
@@ -115,7 +119,9 @@ export default function ProjectWorkspace({
   const todos =
     mode === "empty"
       ? []
-      : mode === "issue"
+      : mode === "review"
+        ? [{ title: "确认第 03 集剧本版本", detail: "剧本创作 · 第 03 集 / V2 · 等待确认", tone: "amber" as const, target: "剧本创作" }]
+        : mode === "issue"
         ? [
             {
               title: "处理剧本生成异常",
@@ -129,7 +135,7 @@ export default function ProjectWorkspace({
 
   const completed = stages.filter((stage) => stage.status === "完成").length;
   const projectProgress =
-    mode === "empty" ? 0 : mode === "issue" ? 55 : 68;
+    mode === "empty" ? 0 : mode === "issue" ? 55 : mode === "review" ? 64 : 68;
 
   const active =
     stages.find((stage) => stage.name === activeStage) ?? stages[2];
@@ -192,6 +198,12 @@ export default function ProjectWorkspace({
               <button onClick={() => setNotice("")}>×</button>
             </div>
           )}
+
+          <div className="pw-owner-strip">
+            <div><span className="pw-owner-avatar">林</span><span><small>项目归属人员</small><b>林知远</b></span></div>
+            <div><span className="pw-owner-avatar muted">周</span><span><small>最近操作人员</small><b>周予安 · 今天 09:12</b></span></div>
+            <button onClick={() => setNotice("项目操作记录：林知远创建项目；周予安更新剧本版本；林知远确认改编规划。")}>查看操作记录 →</button>
+          </div>
 
           {mode === "empty" ? (
             <section className="pw-empty-hero">
@@ -270,7 +282,7 @@ export default function ProjectWorkspace({
                         </div>
 
                         <h3>
-                          {mode === "issue"
+                          {mode === "review" ? "第 03 集剧本等待确认" : mode === "issue"
                             ? "第 03 集剧本处理遇到异常"
                             : activeStage === "剧本创作"
                               ? "继续完善第 03 集剧本"
@@ -278,7 +290,7 @@ export default function ProjectWorkspace({
                         </h3>
 
                         <p>
-                          {mode === "issue"
+                          {mode === "review" ? "剧本 V2 已完成本轮编辑，等待项目归属人员确认。确认后即可继续进入视觉资产阶段。" : mode === "issue"
                             ? "最近一次处理未成功，建议先查看任务详情，确认失败原因后再继续。"
                             : activeStage === "剧本创作"
                               ? "最近工作对象：第 03 集 · 剧本 V2。检查场景衔接、完善角色对白，并确认当前版本。"
@@ -296,7 +308,7 @@ export default function ProjectWorkspace({
                             go(mode === "issue" ? "任务中心" : activeStage)
                           }
                         >
-                          {mode === "issue" ? "查看任务详情" : "进入工作区"}
+                          {mode === "issue" ? "查看任务详情" : mode === "review" ? "查看待确认剧本" : "进入工作区"}
                           <span>→</span>
                         </button>
                       </div>
