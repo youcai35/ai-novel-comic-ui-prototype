@@ -68,7 +68,7 @@ const taskRows = [
   ["Rule 规则测试", "Rule · Continuity", "能力验证", "已完成", "昨天 15:32"],
 ];
 
-const DEFAULT_ROUTE: Route = { workspace: "business", page: "projects", stage: "source", section: "overview", project: "长夜行" };
+const DEFAULT_ROUTE: Route = { workspace: "business", page: "projects", stage: "source", section: "skill", project: "长夜行" };
 const CAP_SECTIONS: CapabilitySection[] = ["overview", "skill", "prompt", "model", "context", "diagnostics"];
 
 function parseHash(): Route {
@@ -79,7 +79,7 @@ function parseHash(): Route {
   const project = params.get("project") || "长夜行";
   if (parts[0] === "capability") {
     const candidate = parts[1] as CapabilitySection;
-    return { ...DEFAULT_ROUTE, workspace: "capability", page: "overview", section: CAP_SECTIONS.includes(candidate) ? candidate : "overview" };
+    return { ...DEFAULT_ROUTE, workspace: "capability", page: "overview", section: CAP_SECTIONS.includes(candidate) ? candidate : "skill" };
   }
   if (parts[0] === "tasks") return { ...DEFAULT_ROUTE, workspace: "tasks", page: "tasks" };
   if (parts[0] === "business" && parts[1] === "stage") {
@@ -152,7 +152,7 @@ export default function App() {
   };
 
   const switchWorkspace = (next: Workspace) => {
-    if (next === "capability") navigate({ workspace: next, page: "overview", section: "overview" });
+    if (next === "capability") navigate({ workspace: next, page: "overview", section: "skill" });
     else if (next === "tasks") navigate({ workspace: next, page: "tasks" });
     else navigate({ workspace: next, page: "projects" });
   };
