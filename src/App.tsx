@@ -48,13 +48,10 @@ const businessNav: NavItem[] = [
 ];
 
 const capabilityNav: NavItem[] = [
-  { label: "能力总览", icon: Gauge, capSection: "overview" },
+  { label: "Skill 能力库", icon: Zap, capSection: "skill" },
   { label: "Prompt", icon: FileText, capSection: "prompt" },
-  { label: "Rule", icon: ShieldCheck, capSection: "rule" },
   { label: "Model", icon: Boxes, capSection: "model" },
-  { label: "Skill", icon: Zap, capSection: "skill" },
   { label: "Context", icon: BookOpen, capSection: "context" },
-  { label: "Dependency", icon: Workflow, capSection: "dependency" },
   { label: "运行与诊断", icon: Activity, capSection: "diagnostics" },
 ];
 
@@ -72,7 +69,7 @@ const taskRows = [
 ];
 
 const DEFAULT_ROUTE: Route = { workspace: "business", page: "projects", stage: "source", section: "overview", project: "长夜行" };
-const CAP_SECTIONS: CapabilitySection[] = ["overview", "prompt", "rule", "model", "skill", "context", "dependency", "diagnostics"];
+const CAP_SECTIONS: CapabilitySection[] = ["overview", "skill", "prompt", "model", "context", "diagnostics"];
 
 function parseHash(): Route {
   const raw = window.location.hash.replace(/^#\/?/, "");
