@@ -277,12 +277,12 @@ export default function ProductionStages({
 
   const renderScript = () => (
     <>
-      <Panel title="本次剧本生成配置" eyebrow="TASK EXECUTION CONFIGURATION" className="ps-execution-config">
+      <Panel title="本次剧本生成配置" eyebrow="TASK EXECUTION CONFIGURATION" className="ps-execution-config" action={<Badge tone={episode === "ep01" || episode === "ep02" ? "success" : "warning"}>{episode === "ep01" || episode === "ep02" ? "分集大纲已确认" : "分集大纲待确认"}</Badge>}>
         <div className="ps-execution-grid">
           <label><span>专业能力 Skill</span><select value={selectedSkill} onChange={(e) => setSelectedSkill(e.target.value)}><option>剧本生成 Skill · V1.2</option><option>剧本生成 Skill · V1.1</option></select><small>推荐能力 · 仅选择已发布版本</small></label>
           <label><span>本次任务要求 Prompt</span><select value={selectedPrompt} onChange={(e) => setSelectedPrompt(e.target.value)}><option>剧本初稿生成 Prompt · V1.3</option><option>剧本初稿生成 Prompt · V1.2</option></select></label>
           <label><span>模型配置 Model Profile</span><select value={selectedProfile} onChange={(e) => setSelectedProfile(e.target.value)}><option>主文本生成 Profile · V3</option><option>备用文本生成 Profile · V1</option></select></label>
-          <div className="ps-execution-context"><span>业务资料 Context</span><b>全局故事资料 · 已确认分集大纲 · 对应原著章节</b><small>当前集：{currentEpisode.name} · {currentEpisode.title}</small></div>
+          <div className="ps-execution-context"><span>业务资料 Context</span><b>全局故事资料 · 当前集分集大纲 · 对应原著章节</b><small>当前集：{currentEpisode.name} · {currentEpisode.title} · {episode === "ep01" || episode === "ep02" ? "大纲已确认" : "需先完成并确认分集大纲"}</small></div>
         </div>
         <button className="ps-execution-advanced" onClick={() => setShowAdvancedExecution(!showAdvancedExecution)}>{showAdvancedExecution ? "收起高级配置" : "高级配置"} <span>{showAdvancedExecution ? "−" : "+"}</span></button>
         {showAdvancedExecution && <div className="ps-execution-advanced-body"><p>Skill、Prompt 与 Model Profile 版本将在任务开始时固定；更换模型不会改变 Skill 的专业内容。</p><p>高级模型参数按当前模型支持项展示。当前为模拟数据，未连接真实配置服务。</p></div>}
