@@ -2,10 +2,10 @@ import { useMemo, useRef, useState } from "react";
 import {
   Archive, ArrowDownToLine, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight,
   CircleAlert, Clock3, Code2, FileArchive, FilePlus2, FileText, Folder, FolderPlus,
-  History, LayoutTemplate, Package, Plus, Search, Settings2, Sparkles, Upload,
+  History, LayoutTemplate, Layers3, Package, Plus, Search, Settings2, Sparkles, Upload,
   X, Zap
 } from "lucide-react";
-import type { CapabilitySection } from "./capabilityData";
+import { INITIAL_ITEMS, type CapabilitySection } from "./capabilityData";
 import "./CapabilityWorkspaceRedesigned.css";
 import ModelWorkspace from "./ModelWorkspace";
 import PromptStudio from "./PromptStudioV2";
@@ -55,6 +55,7 @@ const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean
 
 export default function CapabilityWorkspaceRedesigned({section,onSectionChange,onNavigate,externalQuery=""}:Props) {
   const [skills,setSkills] = useState(initialSkills);
+  const [selectedContextId,setSelectedContextId] = useState("context.novel_world");
   const [selectedId,setSelectedId] = useState("screenplay");
   const [view,setView] = useState<View>("library");
   const [modal,setModal] = useState<Modal>(null);
@@ -100,7 +101,51 @@ export default function CapabilityWorkspaceRedesigned({section,onSectionChange,o
 
   if(currentSection==="prompt") return <PromptStudio/>;
   if(currentSection==="model") return <ModelWorkspace/>;
-  if(currentSection==="context") return <div className="cr-root"><div className="cr-section-head"><div><span className="cr-eyebrow">CONTEXT WORKSPACE</span><h2>Context 管理</h2><p>管理任务所需资料的选择与组装方式；原始资料仍归项目业务模块管理。</p></div></div><div className="cr-context-grid"><article><BookOpen/><b>项目资料</b><p>故事设定、人物资料、已确认改编规划。</p></article><article><FileText/><b>生产成果</b><p>剧本、分镜、视觉资产及已确认的前序成果。</p></article><article><Settings2/><b>任务上下文</b><p>按当前业务环节组合资料，执行时固定实际输入快照。</p></article></div></div>;
+  if(currentSection==="context") {
+    const contextItems = INITIAL_ITEMS.filter(item=>item.kind==="context");
+    const selectedContext = contextItems.find(item=>item.id===selectedContextId) || contextItems[0];
+    const usedByNames = (selectedContext.usedBy || []).map(id=>INITIAL_ITEMS.find(item=>item.identifier===id)?.name || id);
+    return <div className="cr-root cr-context-workspace">
+      <div className="cr-section-head">
+        <div><span className="cr-eyebrow">CONTEXT WORKSPACE</span><h2>Context 配置</h2>
+          <p>为不同 AI 任务定义可使用的项目资料与生产成果。原始资料仍由项目业务模块维护，Context 不复制或另存一份。</p>
+        </div>
+      </div>
+      <section className="cr-context-explainer">
+        <div className="cr-context-explainer-title"><BookOpen size={18}/><div><b>Context 在创作流程中做什么？</b><p>它是 AI 执行任务前的“资料准备规则”，不是让你手动整理资料的地方。</p></div></div>
+        <div className="cr-context-flow">
+          <div><span>01</span><b>业务模块维护资料</b><small>原著、人物设定、已确认剧本等</small></div>
+          <ArrowRight size={16}/>
+          <div><span>02</span><b>Context 组织可用资料</b><small>按任务需要选择、校验和组合</small></div>
+          <ArrowRight size={16}/>
+          <div><span>03</span><b>任务执行时固定输入</b><small>记录本次实际使用的资料版本</small></div>
+        </div>
+        <div className="cr-context-tip"><Check size={14}/>普通创作人员不需要在这里拼装资料；只需在业务任务中补充本次要求，系统会自动准备其余上下文。</div>
+      </section>
+      <div className="cr-context-content">
+        <section className="cr-context-list">
+          <div className="cr-context-list-head"><div><b>可供能力引用的 Context</b><span>{contextItems.length} 个配置</span></div><small>由高级人员维护与检查</small></div>
+          {contextItems.map(item=><button key={item.id} className={selectedContext.id===item.id?"cr-context-item active":"cr-context-item"} onClick={()=>setSelectedContextId(item.id)}>
+            <span className="cr-context-item-icon"><Layers3 size={17}/></span>
+            <span className="cr-context-item-main"><b>{item.name}</b><small>{item.description}</small><em>{(item.fields||[]).length} 个资料字段 · {(item.usedBy||[]).length} 处能力引用</em></span>
+            <span className={item.status==="正常"?"cr-status good":"cr-status muted"}>{item.status==="正常"?"可用":"草稿"}</span>
+            <ChevronRight size={15}/>
+          </button>)}
+        </section>
+        <aside className="cr-context-detail">
+          <div className="cr-context-detail-head"><div><span className="cr-eyebrow">CONTEXT DETAIL</span><h3>{selectedContext.name}</h3><p>{selectedContext.description}</p></div><span className={selectedContext.status==="正常"?"cr-status good":"cr-status muted"}>{selectedContext.status==="正常"?"可用":"草稿"}</span></div>
+          <div className="cr-context-meta"><span>标识 <b>{selectedContext.identifier}</b></span><span>版本 <b>{selectedContext.version}</b></span></div>
+          <div className="cr-context-detail-section"><b>包含哪些资料</b><small>执行时由系统从对应业务数据中获取</small>
+            <div className="cr-context-fields">{(selectedContext.fields||[]).map(field=><div key={field.name}><span><b>{field.name}</b><small>{field.note}</small></span><em>{field.source}</em></div>)}</div>
+          </div>
+          <div className="cr-context-detail-section"><b>哪些能力会使用它</b>
+            {usedByNames.length>0?<div className="cr-context-uses">{usedByNames.map(name=><span key={name}>{name}</span>)}</div>:<p className="cr-context-empty">暂未被能力引用</p>}
+          </div>
+          <div className="cr-context-footnote"><CircleAlert size={14}/><span>这里展示的是资料结构与引用关系，不是资料内容本身。资料的新增、编辑和审核请在对应项目业务环节完成。</span></div>
+        </aside>
+      </div>
+    </div>;
+  }
   if(currentSection==="diagnostics") return <div className="cr-root"><div className="cr-section-head"><div><span className="cr-eyebrow">RUNS & DIAGNOSTICS</span><h2>运行与诊断</h2><p>查看业务生产与能力验证记录。当前仅展示原型模拟数据。</p></div></div><div className="cr-placeholder"><ActivityIcon/><b>运行记录仍由任务中心统一承载</b><p>可前往任务中心查看任务状态和执行结果。</p><button onClick={()=>onNavigate("tasks")}>打开任务中心 <ArrowRight size={14}/></button></div></div>;
 
   return <div className="cr-root">
