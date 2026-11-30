@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { ArrowLeft, BookOpen, FileText, FolderPlus, Upload, X } from "lucide-react";
+import { ArrowLeft, BookOpen, FileText, FolderPlus, Upload } from "lucide-react";
 import "./ProjectCreate.css";
 
 export type NewProjectData = {
   name: string;
   description: string;
   genre: string;
-  episodes: number;
+  episodes: number | null;
   sourceMode: "later" | "upload";
   sourceFile: string;
   coverFile: string;
@@ -37,7 +37,7 @@ export default function ProjectCreate({ onCancel, onCreate }: Props) {
       name: cleanName,
       description: description.trim(),
       genre,
-      episodes: Number(episodes),
+      episodes: episodes === "custom" ? null : Number(episodes),
       sourceMode,
       sourceFile,
       coverFile,

@@ -166,7 +166,7 @@ export default function App() {
   const startCreateProject = () => navigate({ workspace: "business", page: "create" });
 
   const handleCreateProject = (data: NewProjectData) => {
-    const created = { name: data.name, type: data.genre + " · " + data.episodes + " 集规划", status: "草稿", progress: 0, updated: "刚刚", owner: "林知远" };
+    const created = { name: data.name, type: data.genre + " · " + (data.episodes ? data.episodes + " 集规划" : "集数待定"), status: "草稿", progress: 0, updated: "刚刚", owner: "林知远" };
     setProjects((current) => [created, ...current]);
     setProjectMode("empty");
     navigate({ workspace: "business", page: "workspace", project: data.name });
