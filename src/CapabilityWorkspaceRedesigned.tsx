@@ -108,12 +108,12 @@ export default function CapabilityWorkspaceRedesigned({section,onSectionChange,o
       <div><span className="cr-eyebrow">CAPABILITY WORKSPACE / SKILL</span><h2>Skill 能力库</h2><p>以专业文件包维护可复用能力，在业务环节中选择已发布版本。</p></div>
       <div className="cr-head-actions"><button className="cr-button secondary" onClick={()=>{setModal("create");setTemplate("空白 Skill");}}><Plus size={14}/>新建 Skill</button><button className="cr-button primary" onClick={()=>fileInput.current?.click()}><Upload size={14}/>导入 ZIP</button><input ref={fileInput} hidden type="file" accept=".zip,application/zip" onChange={e=>handleZip(e.target.files?.[0])}/></div>
     </div>
-    <div className="cr-skill-tabs">
+    {view !== "library" && <div className="cr-skill-tabs">
       <button className={view==="library"?"active":""} onClick={()=>setView("library")}>能力库</button>
       {view!=="library"&&<><ChevronRight size={13}/><button className={view==="detail"?"active":""} onClick={()=>setView("detail")}>{skill.name}</button></>}
       {view==="editor"&&<><ChevronRight size={13}/><button className="active">编辑工作区</button></>}
       {view==="versions"&&<><ChevronRight size={13}/><button className="active">版本历史</button></>}
-    </div>
+    </div>}
 
     {view==="library"&&<div className="cr-library">
       <div className="cr-library-toolbar"><div><b>核心创作能力</b><span>{skills.length} 个 Skill</span></div><label className="cr-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索 Skill 名称、用途或业务环节"/></label></div>

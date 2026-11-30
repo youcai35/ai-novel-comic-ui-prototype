@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity, Archive, Bell, BookOpen, Boxes, ChevronDown, CircleHelp,
   Clapperboard, Clock3, FileText, FolderKanban, Gauge, Layers3,
-  LogOut, PanelLeftClose, Plus, Search, Settings2, ShieldCheck,
+  LogOut, PanelLeftClose, Plus, Settings2, ShieldCheck,
   Sparkles, Users, Workflow, X, Zap
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -105,7 +105,6 @@ export default function App() {
   const { workspace, page, stage, section, project } = route;
   const [projectMenu, setProjectMenu] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
-  const [query, setQuery] = useState("");
   const [taskFilter, setTaskFilter] = useState("全部任务");
   const [collapsed, setCollapsed] = useState(false);
   const [toast, setToast] = useState("");
@@ -113,7 +112,6 @@ export default function App() {
   const [projectMode, setProjectMode] = useState<"production" | "empty" | "issue">("production");
   const [capScenario, setCapScenario] = useState<Scenario>("normal");
   const [taskDetail, setTaskDetail] = useState<(typeof taskRows)[number] | null>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
@@ -129,10 +127,6 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
       if (event.key === "Escape") {
         setSettingsOpen(false);
         setTaskDetail(null);
@@ -208,12 +202,6 @@ export default function App() {
             <Activity size={16} /> 任务中心
           </button>
         </nav>
-
-        <div className="ash-top-search">
-          <Search size={15} />
-          <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索项目、能力或任务" aria-label="全局搜索" />
-          <kbd>⌘K</kbd>
-        </div>
 
         <div className="top-actions">
           <button className="icon-button" title="帮助" onClick={() => announce("帮助中心为原型预览")}><CircleHelp size={18} /></button>
@@ -330,7 +318,7 @@ export default function App() {
           </div>
 
           <div className="ash-canvas">
-            {(page === "stage" || (isCapability && section !== "prompt" && section !== "rule")) && (
+            {page === "stage" && (
               <div className="ash-canvas-head">
                 <h1>{sectionTitle}</h1>
                 <p>{canvasIntro}</p>
@@ -354,7 +342,7 @@ export default function App() {
                 <section className="content-section">
                   <div className="section-heading"><div><h2>最近项目</h2><p>继续上次的创作进度</p></div><button className="text-button" onClick={() => announce("项目列表为原型预览")}>查看全部项目 →</button></div>
                   <div className="project-grid">
-                    {projects.filter((item) => item.name.includes(query.trim()) || !query.trim()).map((item, index) => (
+                    {projects.map((item, index) => (
                       <article className="project-card" key={item.name}>
                         <div className={`project-cover cover-${index + 1}`}><span>{["长夜行", "山海纪事", "雾都来信"][index]}</span><small>AI COMIC PROJECT</small></div>
                         <div className="project-card-body">
@@ -406,7 +394,6 @@ export default function App() {
                 section={section}
                 onSectionChange={(next) => navigate({ section: next })}
                 onNavigate={switchWorkspace}
-                externalQuery={query}
                 scenario={capScenario}
                 onScenarioChange={setCapScenario}
               />
@@ -440,7 +427,7 @@ export default function App() {
                     <thead><tr><th>任务名称</th><th>所属项目 / 能力</th><th>任务类型</th><th>状态</th><th>创建时间</th><th /></tr></thead>
                     <tbody>
                       {taskRows
-                        .filter((row) => (taskFilter === "全部任务" || row[3] === taskFilter) && (!query.trim() || row.join("").includes(query.trim())))
+                        .filter((row) => (taskFilter === "全部任务" || row[3] === taskFilter) )
                         .map((row) => (
                           <tr key={row[0]}>
                             <td><strong>{row[0]}</strong><small className="table-sub">TASK-{row[0].length}0826</small></td>

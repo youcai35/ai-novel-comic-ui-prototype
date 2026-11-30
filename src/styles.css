@@ -21,7 +21,7 @@ button { cursor: pointer; }
 .app-shell { min-height: 100vh; }
 .topbar {
   height: 66px; background: #fff; border-bottom: 1px solid var(--line);
-  display: flex; align-items: center; padding: 0 28px; gap: 48px;
+  display: flex; align-items: center; padding: 0 28px; gap: 34px;
   position: sticky; top: 0; z-index: 20;
 }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 230px; font-weight: 700; font-size: 15px; white-space: nowrap; }
@@ -201,3 +201,11 @@ td strong { display: block; font-size: 11px; color: #455168; font-weight: 600; }
   .page-tools .search-box { width: 140px; }
   .demo-toast { left: 12px; right: 12px; transform: none; }
 }
+
+/* 导航层级与内容区节奏统一 */
+.sidebar { width: 232px; flex-basis: 232px; padding: 20px 12px 15px; }
+.sidebar-top { min-height: 40px; margin-bottom: 12px; }
+.sidebar-section { margin-top: 16px; }
+.section-caption { padding-bottom: 8px; }
+.side-link { height: 38px; gap: 10px; margin: 2px 0; }
+.side-link.with-gap { margin-top: 14px; }

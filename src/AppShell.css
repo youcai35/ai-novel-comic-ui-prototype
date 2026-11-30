@@ -1,37 +1,4 @@
-/* 统一应用外壳：顶栏搜索、画布头部、原型设置抽屉。只作用于 .app-shell 内。 */
-.ash-top-search {
-  height: 34px;
-  width: 260px;
-  margin-left: auto;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #f8f9fb;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  color: #9aa3b1;
-}
-.ash-top-search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: 11px;
-  color: #465166;
-}
-.ash-top-search kbd {
-  flex: none;
-  border: 1px solid #e2e6ed;
-  border-radius: 4px;
-  padding: 1px 4px;
-  font-size: 9px;
-  color: #a8b0bd;
-  background: #fff;
-}
-.top-actions { margin-left: 0; }
-
+/* 统一应用外壳：画布头部与原型设置抽屉。只作用于 .app-shell 内。 */
 .ash-canvas { padding-top: 22px; }
 .ash-canvas .page-content { padding-top: 0; }
 .ash-canvas-head { margin-bottom: 18px; }
@@ -186,12 +153,7 @@
 .ash-option-row button.active { border-color: #4169e1; background: #edf2ff; color: #3155c7; font-weight: 600; }
 .ash-hint { margin: 9px 0 0; font-size: 10px; line-height: 1.7; color: #98a1b0; }
 
-@media (max-width: 1280px) {
-  .ash-top-search { width: 190px; }
-  .ash-top-search kbd { display: none; }
-}
 @media (max-width: 850px) {
-  .ash-top-search { order: 4; width: 100%; margin-left: 0; }
   .ash-canvas { padding-top: 16px; }
   .ash-sim-chip { display: none; }
   .ps-stage-actions { flex-wrap: wrap; }
