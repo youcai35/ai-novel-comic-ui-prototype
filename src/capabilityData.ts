@@ -83,7 +83,7 @@ export const KIND_META: Record<CapabilityKind, { label: string; desc: string; ey
   prompt: { label: "Prompt", desc: "提示词模板与版本管理", eyebrow: "PROMPT STUDIO", intro: "设计提示词正文与变量，校验引用，测试渲染并发布不可变版本。", unit: "个提示词" },
   rule: { label: "Rule", desc: "规则与条件判断", eyebrow: "RULE STUDIO", intro: "用结构化条件、表达式和事实定义描述规则逻辑，并做匹配测试。", unit: "条规则" },
   model: { label: "Model", desc: "模型与服务配置", eyebrow: "MODEL STUDIO", intro: "维护 Provider、模型参数与 Profile，凭据仅以引用方式展示。", unit: "个配置" },
-  skill: { label: "Skill", desc: "可复用技能", eyebrow: "SKILL STUDIO", intro: "定义技能用途、输入输出与执行配置，查看依赖能力与版本。", unit: "个技能" },
+  skill: { label: "Skill", desc: "专业能力包", eyebrow: "SKILL WORKSPACE", intro: "以 Markdown 等专业文件维护 Skill 包，支持在线编辑、ZIP 导入导出、检查、发布和版本管理。", unit: "个 Skill" },
   context: { label: "Context", desc: "上下文管理", eyebrow: "CONTEXT STUDIO", intro: "设计上下文结构与字段，预览数据组织并进行校验。", unit: "个上下文" },
   dependency: { label: "Dependency", desc: "能力依赖关系", eyebrow: "DEPENDENCY MAP", intro: "查看上下游依赖、检查循环与缺失依赖，并分析变更影响范围。", unit: "条关系" },
 };
