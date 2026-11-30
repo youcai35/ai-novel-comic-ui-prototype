@@ -185,6 +185,11 @@ export default function ProductionStages({
   const [assetVersion, setAssetVersion] = useState(2);
   const [storyboardShots, setStoryboardShots] = useState(() => isEmptyProject ? [] : [...shots]);
   const [storyboardSaved, setStoryboardSaved] = useState(true);
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const [deliveryChecklist, setDeliveryChecklist] = useState<boolean[]>(() => isEmptyProject ? [false, false, false, false, false, false] : [true, true, true, true, false, true]);
+  const [deliveryVersions, setDeliveryVersions] = useState<Array<{ version: number; createdAt: string; status: string; note: string }>>([]);
+  const [deliveryNote, setDeliveryNote] = useState("");
+  const [deliveryTab, setDeliveryTab] = useState("审核问题");
 
   const current = stageDefinitions.find((item) => item.key === stage)!;
   const scriptEpisodeRows = adaptationEpisodes.length
@@ -663,36 +668,84 @@ export default function ProductionStages({
   );
 
 
-  const renderDelivery = () => (
-    <>
-      <div className="ps-summary-grid">
-        <div className="ps-summary-card"><span>审核批次</span><b>4</b><small>项目累计</small></div>
-        <div className="ps-summary-card"><span>待处理问题</span><b>2</b><small>需要修改确认</small></div>
-        <div className="ps-summary-card"><span>审核通过</span><b>18</b><small>成果项</small></div>
-        <div className="ps-summary-card"><span>交付版本</span><b>V1</b><small>当前交付版本</small></div>
+  const renderDelivery = () => {
+    const reviewItems = isEmptyProject ? [] : reviews;
+    const openIssues = reviewItems.filter((item) => reviewStatuses[item.id] !== "已解决");
+    const checklistLabels = ["剧本版本已确认", "主要视觉资产已确认", "分镜内容已完成", "生成结果已筛选", "审核问题已处理", "成品预览已检查"];
+    const checklistComplete = deliveryChecklist.every(Boolean);
+    const canCreateDelivery = !isEmptyProject && checklistComplete && openIssues.length === 0;
+    const selectedReviewItem = reviewItems.find((item) => item.id === selectedReview) || reviewItems[0];
+    const createDeliveryVersion = () => {
+      if (!canCreateDelivery) {
+        announce("请先完成交付检查清单并处理所有未解决审核问题");
+        return;
+      }
+      const version = deliveryVersions.length + 2;
+      setDeliveryVersions((items) => [{ version, createdAt: "刚刚", status: "待最终确认", note: deliveryNote.trim() }, ...items]);
+      setDeliveryNote("");
+      announce(`交付版本 V${version} 已创建（模拟），尚未导出或发布`);
+    };
+    if (isEmptyProject) return (
+      <div className="ps-script-gate">
+        <div className="ps-source-onboarding-icon">✓</div>
+        <div className="ps-eyebrow">REVIEW & DELIVERY · OUTPUT REQUIRED</div>
+        <h2>完成创作与视觉生成后，再开始审核交付</h2>
+        <p>审核交付将汇总已确认的剧本、视觉资产、分镜和生成结果。当前空项目还没有可供审核的生产成果。</p>
+        <button className="ps-button primary" onClick={() => changeStage("script")}>返回剧本创作 →</button>
       </div>
-      <div className="ps-two-col">
-        <Panel title="审核问题" eyebrow="REVIEW ISSUES" action={<button className="ps-button" onClick={() => openModal("创建审核批次")}>＋ 新建审核</button>}>
-          {reviews.map((item) => <button key={item.id} className={`ps-review-row ${selectedReview === item.id ? "active" : ""}`} onClick={() => setSelectedReview(item.id)}><span className={`ps-review-level ${item.level === "重要" ? "high" : item.level === "一般" ? "medium" : "low"}`} /><span className="ps-review-copy"><b>{item.title}</b><small>{item.target}</small></span><Badge tone={reviewStatuses[item.id] === "已解决" ? "success" : "warning"}>{reviewStatuses[item.id]}</Badge></button>)}
-        </Panel>
-        <Panel title="审核详情" eyebrow="REVIEW DETAIL">
-          <div className="ps-review-detail">
-            <Badge tone={reviewStatuses[selectedReview] === "已解决" ? "success" : "warning"}>{reviewStatuses[selectedReview]}</Badge>
-            <h4>{reviews.find((item) => item.id === selectedReview)?.title}</h4>
-            <p>当前审核项涉及画面一致性和叙事表达。请结合对应镜头与关联视觉资产进行检查。</p>
-            <div className="ps-detail-meta"><span>问题编号</span><b>{selectedReview}</b></div>
-            <div className="ps-detail-meta"><span>关联对象</span><b>{reviews.find((item) => item.id === selectedReview)?.target}</b></div>
-            <div className="ps-detail-meta"><span>审核人员</span><b>项目审核员</b></div>
-            <div className="ps-detail-actions"><button className="ps-button" onClick={() => { setReviewStatuses({ ...reviewStatuses, [selectedReview]: "待复核" }); announce("已标记为待复核（模拟）"); }}>转为待复核</button><button className="ps-button primary" onClick={() => { setReviewStatuses({ ...reviewStatuses, [selectedReview]: "已解决" }); announce("审核问题已标记解决（模拟）"); }}>标记已解决</button></div>
-          </div>
-        </Panel>
-      </div>
-      <Panel title="交付检查清单" eyebrow="DELIVERY CHECKLIST">
-        {["剧本版本已确认", "主要视觉资产已确认", "分镜内容已完成", "生成结果已筛选", "审核问题已处理", "成品预览已检查"].map((item, index) => <div className="ps-check-row" key={item}><span className={`ps-check ${index === 4 ? "pending" : ""}`}>{index === 4 ? "!" : "✓"}</span><span>{item}</span><Badge tone={index === 4 ? "warning" : "success"}>{index === 4 ? "待处理" : "已完成"}</Badge></div>)}
-        <div className="ps-delivery-actions"><button className="ps-button" onClick={() => openModal("成品预览")}>预览交付内容</button><button className="ps-button primary" onClick={() => openModal("创建交付版本")}>创建交付版本</button></div>
-      </Panel>
-    </>
-  );
+    );
+    return (
+      <>
+        <div className="ps-delivery-heading">
+          <div><div className="ps-eyebrow">QUALITY REVIEW · FINAL DELIVERY</div><h2>审核创作成果，形成可追溯的交付版本</h2><p>审核问题处理、交付检查和版本记录在此汇总。当前所有操作均为原型模拟。</p></div>
+          <div className="ps-delivery-current"><small>当前交付版本</small><b>V{deliveryVersions[0]?.version || 1}</b><span>{deliveryVersions[0]?.status || "尚未创建新版本"}</span></div>
+        </div>
+        <div className="ps-summary-grid">
+          <div className="ps-summary-card"><span>审核问题</span><b>{reviewItems.length}</b><small>当前审核范围</small></div>
+          <div className="ps-summary-card"><span>待处理问题</span><b>{openIssues.length}</b><small>需要处理或复核</small></div>
+          <div className="ps-summary-card"><span>审核通过</span><b>{reviewItems.length - openIssues.length}</b><small>已解决问题</small></div>
+          <div className="ps-summary-card"><span>交付版本</span><b>{deliveryVersions.length + 1}</b><small>包含初始演示版本</small></div>
+        </div>
+        <div className="ps-delivery-tabs">
+          {["审核问题", "交付检查", "版本记录"].map((tab) => <button key={tab} className={deliveryTab === tab ? "active" : ""} onClick={() => setDeliveryTab(tab)}>{tab}{tab === "审核问题" && openIssues.length > 0 && <i>{openIssues.length}</i>}</button>)}
+        </div>
+        {deliveryTab === "审核问题" && <div className="ps-two-col">
+          <Panel title="审核问题清单" eyebrow="REVIEW ISSUES" action={<button className="ps-button" onClick={() => openModal("创建审核批次")}>＋ 新建审核</button>}>
+            {reviewItems.map((item) => <button key={item.id} className={`ps-review-row ${selectedReview === item.id ? "active" : ""}`} onClick={() => setSelectedReview(item.id)}><span className={`ps-review-level ${item.level === "重要" ? "high" : item.level === "一般" ? "medium" : "low"}`} /><span className="ps-review-copy"><b>{item.title}</b><small>{item.target}</small></span><Badge tone={reviewStatuses[item.id] === "已解决" ? "success" : reviewStatuses[item.id] === "待复核" ? "info" : "warning"}>{reviewStatuses[item.id] || "待处理"}</Badge></button>)}
+            {!reviewItems.length && <EmptyState title="暂无审核问题" description="完成分镜和生成成果后，可创建审核批次。" />}
+          </Panel>
+          <Panel title="审核处理" eyebrow="REVIEW DETAIL">
+            {selectedReviewItem ? <div className="ps-review-detail">
+              <Badge tone={reviewStatuses[selectedReviewItem.id] === "已解决" ? "success" : "warning"}>{reviewStatuses[selectedReviewItem.id] || "待处理"}</Badge>
+              <h4>{selectedReviewItem.title}</h4>
+              <p>请结合关联镜头与视觉资产进行检查。处理结论会影响交付检查状态。</p>
+              <div className="ps-detail-meta"><span>问题编号</span><b>{selectedReviewItem.id}</b></div>
+              <div className="ps-detail-meta"><span>关联对象</span><b>{selectedReviewItem.target}</b></div>
+              <div className="ps-detail-meta"><span>问题等级</span><b>{selectedReviewItem.level}</b></div>
+              <label className="ps-review-note">处理意见<textarea value={reviewNotes[selectedReviewItem.id] || ""} onChange={(e) => setReviewNotes((items) => ({ ...items, [selectedReviewItem.id]: e.target.value }))} placeholder="记录问题原因、修改要求或复核结论..." /></label>
+              <div className="ps-review-detail-actions">
+                <button className="ps-button" onClick={() => { setReviewStatuses((items) => ({ ...items, [selectedReviewItem.id]: "待复核" })); announce("已转为待复核（模拟）"); }}>转为待复核</button>
+                <button className="ps-button" onClick={() => changeStage("storyboard")}>查看分镜</button>
+                <button className="ps-button primary" onClick={() => { setReviewStatuses((items) => ({ ...items, [selectedReviewItem.id]: "已解决" })); announce("审核问题已标记解决（模拟）"); }}>标记已解决</button>
+              </div>
+            </div> : <EmptyState title="选择一项审核问题" description="查看问题详情并记录处理意见。" />}
+          </Panel>
+        </div>}
+        {deliveryTab === "交付检查" && <Panel title="交付检查清单" eyebrow="DELIVERY READINESS" action={<Badge tone={checklistComplete && openIssues.length === 0 ? "success" : "warning"}>{checklistComplete && openIssues.length === 0 ? "可以创建交付版本" : "尚未满足交付条件"}</Badge>}>
+          <p className="ps-delivery-check-intro">逐项核对交付内容。勾选表示本轮原型检查已完成，不代表后端数据已验证。</p>
+          <div className="ps-delivery-checklist">{checklistLabels.map((item, index) => <label key={item} className={deliveryChecklist[index] ? "complete" : ""}><input type="checkbox" checked={deliveryChecklist[index]} onChange={(e) => setDeliveryChecklist((items) => items.map((value, i) => i === index ? e.target.checked : value))} /><span><b>{item}</b><small>{["检查剧本版本与分集内容", "检查角色、场景和道具引用版本", "检查镜头序列与场景关联", "筛选可用于交付的生成结果", "处理全部未解决审核问题", "预览成片与字幕、安全区域"][index]}</small></span><Badge tone={deliveryChecklist[index] ? "success" : "neutral"}>{deliveryChecklist[index] ? "已检查" : "待检查"}</Badge></label>)}</div>
+          {openIssues.length > 0 && <div className="ps-delivery-warning">仍有 {openIssues.length} 项审核问题未解决，不能创建正式交付版本。<button className="ps-link" onClick={() => setDeliveryTab("审核问题")}>前往处理 →</button></div>}
+          <div className="ps-delivery-note"><label>交付版本备注<textarea value={deliveryNote} onChange={(e) => setDeliveryNote(e.target.value)} placeholder="记录本次交付范围、修改说明或版本备注..." /></label><button className="ps-button primary" disabled={!canCreateDelivery} onClick={createDeliveryVersion}>创建交付版本</button></div>
+        </Panel>}
+        {deliveryTab === "版本记录" && <Panel title="交付版本记录" eyebrow="DELIVERY HISTORY" action={<Badge tone="neutral">{deliveryVersions.length + 1} 个版本</Badge>}>
+          <div className="ps-delivery-version-row"><div className="ps-version-mark">V1</div><div><b>初始演示交付版本</b><small>系统演示数据 · 包含剧本、资产、分镜与生成结果</small></div><Badge tone="success">已有版本</Badge><button className="ps-link" onClick={() => openModal("V1 交付内容预览")}>预览内容 →</button></div>
+          {deliveryVersions.map((item) => <div className="ps-delivery-version-row" key={item.version}><div className="ps-version-mark">V{item.version}</div><div><b>交付版本 V{item.version}</b><small>{item.createdAt} · {item.note || "无备注"}</small></div><Badge tone="warning">{item.status}</Badge><button className="ps-link" onClick={() => openModal(`V${item.version} 交付内容预览`)}>预览内容 →</button></div>)}
+          <div className="ps-config-note">版本仅保存在当前原型会话；未生成真实压缩包、下载文件或外部发布链接。</div>
+        </Panel>}
+        <div className="ps-delivery-bottom-actions"><button className="ps-button" onClick={() => changeStage("generation")}>← 返回视觉生成</button><button className="ps-button" onClick={() => setDeliveryTab("交付检查")}>查看交付检查</button><button className="ps-button primary" onClick={() => { setDeliveryTab("版本记录"); announce("已打开交付版本记录"); }}>查看交付版本 →</button></div>
+      </>
+    );
+  };
 
   const content = useMemo(() => {
     switch (stage) {
@@ -705,7 +758,7 @@ export default function ProductionStages({
       case "delivery": return renderDelivery();
       default: return renderSource();
     }
-  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed, customAssets, assetDescriptions, assetDraftName, assetDraftDescription, showAssetCreate, assetVersion, storyboardShots, storyboardSaved, generationJobs]);
+  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed, customAssets, assetDescriptions, assetDraftName, assetDraftDescription, showAssetCreate, assetVersion, storyboardShots, storyboardSaved, generationJobs, reviewNotes, deliveryChecklist, deliveryVersions, deliveryNote, deliveryTab]);
 
   return (
     <div className="ps-shell">
