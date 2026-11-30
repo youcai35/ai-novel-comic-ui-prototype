@@ -571,7 +571,7 @@ export default function ProductionStages({
         <div className="ps-eyebrow">STORYBOARD · SCRIPT REQUIRED</div>
         <h2>先从已确认剧本建立镜头序列</h2>
         <p>分镜生产需要承接剧本场景、人物动作和视觉资产引用。当前项目还没有可用的镜头素材。</p>
-        <button className="ps-button primary" onClick={() => changeStage("script")}>返回剧本创作 →</button>
+        <button className="ps-button primary" onClick={addShot}>创建第一个镜头 →</button><button className="ps-button" onClick={() => changeStage("script")}>返回剧本创作</button>
       </div>
     );
     return (
@@ -610,17 +610,25 @@ export default function ProductionStages({
     );
   };
 
-  const renderGeneration = () => isEmptyProject && storyboardShots.length === 0 ? (\n    <div className="ps-script-gate"><div className="ps-source-onboarding-icon">✳</div><div className="ps-eyebrow">VISUAL GENERATION · STORYBOARD REQUIRED</div><h2>先完成分镜镜头，再创建视觉生成任务</h2><p>生成任务需要明确的镜头、场景和画面描述。当前项目还没有可供生成的镜头内容。</p><button className="ps-button primary" onClick={() => changeStage("storyboard")}>返回分镜生产 →</button></div>\n  ) : (
+  const renderGeneration = () => isEmptyProject && storyboardShots.length === 0 ? (
+    <div className="ps-script-gate">
+      <div className="ps-source-onboarding-icon">✳</div>
+      <div className="ps-eyebrow">VISUAL GENERATION · STORYBOARD REQUIRED</div>
+      <h2>先完成分镜镜头，再创建视觉生成任务</h2>
+      <p>生成任务需要明确的镜头、场景和画面描述。当前项目还没有可供生成的镜头内容。</p>
+      <button className="ps-button primary" onClick={() => changeStage("storyboard")}>返回分镜生产 →</button>
+    </div>
+  ) : (
     <>
       <div className="ps-summary-grid">
-        <div className="ps-summary-card"><span>生成任务</span><b>28</b><small>当前项目累计</small></div>
-        <div className="ps-summary-card"><span>已完成</span><b>21</b><small>生成结果可查看</small></div>
-        <div className="ps-summary-card"><span>运行中</span><b>2</b><small>正在处理</small></div>
-        <div className="ps-summary-card"><span>失败任务</span><b>5</b><small>需要检查原因</small></div>
+        <div className="ps-summary-card"><span>生成任务</span><b>{generationJobs.length}</b><small>当前项目累计</small></div>
+        <div className="ps-summary-card"><span>已完成</span><b>{generationJobs.filter((job) => job.status === "已完成").length}</b><small>生成结果可查看</small></div>
+        <div className="ps-summary-card"><span>运行中 / 排队</span><b>{generationJobs.filter((job) => job.status === "运行中" || job.status === "排队中").length}</b><small>等待或正在处理</small></div>
+        <div className="ps-summary-card"><span>失败任务</span><b>{generationJobs.filter((job) => job.status === "失败").length}</b><small>需要检查原因</small></div>
       </div>
       <div className="ps-generation-layout">
         <div className="ps-generation-main">
-          <Panel title="生成任务" eyebrow="GENERATION JOBS" action={<button className="ps-button primary" onClick={() => openModal("创建生成任务")}>＋ 新建生成</button>}>
+          <Panel title="生成任务" eyebrow="GENERATION JOBS" action={<button className="ps-button primary" onClick={() => announce("请在右侧配置生成参数后创建模拟任务")}>＋ 新建生成</button>}>
             <div className="ps-filter-row">
               <input className="ps-search" placeholder="搜索任务、镜头或资产..." value={search} onChange={(e) => setSearch(e.target.value)} />
               <select value={filter} onChange={(e) => setFilter(e.target.value)}><option>全部</option><option>排队中</option><option>已完成</option><option>运行中</option><option>失败</option></select>
@@ -632,10 +640,10 @@ export default function ProductionStages({
           </Panel>
           <Panel title="生成结果" eyebrow="OUTPUT GALLERY" action={<button className="ps-link" onClick={() => announce("已切换结果视图（模拟）")}>查看全部结果 →</button>}>
             <div className="ps-output-grid">
-              {["旧城街巷 · 雨夜", "沈知夜 · 角色设定", "旧书店 · 室内场景"].map((item, index) => <button key={item} className="ps-output-card" onClick={() => openModal(`${item}生成结果`)}>
+              {!isEmptyProject ? ["旧城街巷 · 雨夜", "沈知夜 · 角色设定", "旧书店 · 室内场景"].map((item, index) => <button key={item} className="ps-output-card" onClick={() => openModal(`${item}生成结果`)}>
                 <div className={`ps-output-art output-${index}`}><span>{index === 0 ? "☂" : index === 1 ? "♙" : "▧"}</span></div>
                 <b>{item}</b><small>{index === 1 ? "待复核 · V2" : "已完成 · V1"}</small>
-              </button>)}
+              </button>) : <EmptyState title="尚无生成结果" description="当前任务只会进入模拟队列，不会调用真实模型。" />}
             </div>
           </Panel>
         </div>
@@ -651,6 +659,7 @@ export default function ProductionStages({
       </div>
     </>
   );
+
 
   const renderDelivery = () => (
     <>
