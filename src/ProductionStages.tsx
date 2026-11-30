@@ -320,6 +320,7 @@ export default function ProductionStages({
       setAdaptationTab("分集规划");
       setAdaptationSaved(false);
       setAdaptationConfirmed(false);
+      setAdaptationConfirmed(false);
     };
     const moveOutline = (index: number, offset: number) => {
       const next = [...adaptationEpisodes];
@@ -376,7 +377,7 @@ export default function ProductionStages({
         </div>}
         {adaptationTab === "故事设定" && <div className="ps-two-col">
           <Panel title="故事设定" eyebrow="STORY BIBLE">
-            <label className="ps-field-full">故事核心方向<textarea value={adaptationDirection} onChange={(e) => { setAdaptationDirection(e.target.value); setAdaptationSaved(false); }} /></label>
+            <label className="ps-field-full">故事核心方向<textarea value={adaptationDirection} onChange={(e) => { setAdaptationDirection(e.target.value); setAdaptationSaved(false); setAdaptationConfirmed(false); }} /></label>
             <div className="ps-detail-meta"><span>作品类型</span><b>{adaptationGenre || "尚未填写"}</b></div>
             <div className="ps-detail-meta"><span>内容形式</span><b>{adaptationFormat}</b></div>
             <div className="ps-detail-meta"><span>计划集数</span><b>{adaptationTargetCount || "待定"} 集</b></div>
