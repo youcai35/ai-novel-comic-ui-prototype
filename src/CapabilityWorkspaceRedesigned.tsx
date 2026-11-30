@@ -1,79 +1,163 @@
-import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleAlert, Eye, FileText, GitBranch, Layers3, Plus, Play, Save, Search, ShieldCheck, Zap } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  Archive, ArrowDownToLine, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight,
+  CircleAlert, Clock3, Code2, FileArchive, FilePlus2, FileText, Folder, FolderPlus,
+  History, LayoutTemplate, Package, Plus, Search, Settings2, Sparkles, Upload,
+  X, Zap
+} from "lucide-react";
 import type { CapabilitySection } from "./capabilityData";
 import "./CapabilityWorkspaceRedesigned.css";
 import ModelWorkspace from "./ModelWorkspace";
 import PromptStudio from "./PromptStudioV2";
-import RuleWorkspace from "./RuleWorkspace";
 
-type Kind = Exclude<CapabilitySection, "overview" | "diagnostics">;
-type Props = { section: CapabilitySection; onSectionChange: (s: CapabilitySection) => void; onNavigate: (w: "business" | "capability" | "tasks") => void; externalQuery?: string; scenario?: any; onScenarioChange?: (s: any) => void };
-type Item = { id: string; name: string; subtitle: string; status: string; version: string };
-const nav = [
-  { key:"skill", title:"Skill", desc:"定义可复用的业务能力及其输入输出", icon:Zap },
-  { key:"prompt", title:"Prompt", desc:"维护模型指令、变量和发布版本", icon:FileText },
-  { key:"model", title:"Model", desc:"维护业务可选择的模型接入配置", icon:Bot },
-  { key:"context", title:"Context", desc:"按任务需要选取并组装上下文", icon:BookOpen },
-  { key:"rule", title:"Rule", desc:"定义可执行条件和命中处理", icon:ShieldCheck },
-  { key:"dependency", title:"Dependency", desc:"查看系统记录的关系与变更影响", icon:GitBranch },
-] as const;
-const seed: Record<Kind, Item[]> = {
- skill:[{id:"skill.script",name:"生成一集剧本",subtitle:"剧本创作 · 单集生成",status:"已发布",version:"v1.0"},{id:"skill.chapter",name:"原著章节切分",subtitle:"原著理解 · 内容处理",status:"已发布",version:"v1.2"}],
- prompt:[{id:"prompt.script",name:"剧本初稿生成指令",subtitle:"剧本创作 · 剧本生成",status:"已发布",version:"v1.3"},{id:"prompt.novel",name:"原著分析助手",subtitle:"原著理解 · 内容分析",status:"已发布",version:"v1.2"}],
- model:[{id:"model.text",name:"主文本模型",subtitle:"火山引擎 · 文本生成",status:"已启用",version:"配置 v3"},{id:"model.backup",name:"备用文本模型",subtitle:"阿里云 · 文本生成",status:"已启用",version:"配置 v1"}],
- context:[{id:"context.script",name:"剧本创作上下文",subtitle:"剧本创作 · 任务上下文组装",status:"已发布",version:"v1.0"},{id:"context.character",name:"角色设定资料",subtitle:"项目资料来源",status:"已发布",version:"v1.1"}],
- rule:[{id:"rule.structure",name:"剧本结构检查",subtitle:"剧本创作 · 输出检查",status:"已发布",version:"v1.1"},{id:"rule.names",name:"角色名称规范",subtitle:"剧本创作 · 内容检查",status:"已发布",version:"v1.0"}],
- dependency:[{id:"dep.script",name:"生成一集剧本 · 关系记录",subtitle:"由 Skill / Prompt / Model / Context / Rule 自动汇总",status:"正常",version:"系统记录"}]
+type Props = {
+  section: CapabilitySection;
+  onSectionChange: (s: CapabilitySection) => void;
+  onNavigate: (w: "business" | "capability" | "tasks") => void;
+  externalQuery?: string;
+  scenario?: unknown;
+  onScenarioChange?: (s: unknown) => void;
 };
+type Skill = {
+  id: string; name: string; description: string; stage: string; published: string;
+  draft: boolean; updated: string; files: Record<string, string>;
+};
+type View = "library" | "detail" | "editor" | "versions";
+type Modal = "create" | "import" | "publish" | null;
 
-function Field({label,children,hint}:{label:string;children:ReactNode;hint?:string}){return <label className="cr-field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</label>}
-function Input({value,onChange,placeholder=""}:{value:string;onChange:(v:string)=>void;placeholder?:string}){return <input value={value} placeholder={placeholder} onChange={e=>onChange(e.target.value)}/>}
-function Select({value,onChange,options}:{value:string;onChange:(v:string)=>void;options:string[]}){return <select value={value} onChange={e=>onChange(e.target.value)}>{options.map(x=><option key={x}>{x}</option>)}</select>}
-export default function CapabilityWorkspaceRedesigned({section,onSectionChange,onNavigate,externalQuery=""}:Props){
- const [items,setItems]=useState(seed); const [chosen,setChosen]=useState<Record<Kind,string>>({skill:"skill.script",prompt:"prompt.script",model:"model.text",context:"context.script",rule:"rule.structure",dependency:"dep.script"});
- const [values,setValues]=useState<Record<string,Record<string,string>>>({}); const [message,setMessage]=useState("独立原型 · 模拟数据 · 未连接真实服务");
- const [search,setSearch]=useState(""); const [step,setStep]=useState(0); const [chosenModelProfile,setChosenModelProfile]=useState("主文本生成配置 · V3"); const [preview,setPreview]=useState(false); const [newOpen,setNewOpen]=useState(false); const [newName,setNewName]=useState("");
- const kind=(section==="overview"||section==="diagnostics"?"skill":section) as Kind;
- const list=items[kind]||[]; const item=list.find(x=>x.id===chosen[kind])||list[0];
- const v:Record<string,string>={name:item?.name||"",...(item?values[item.id]:{})};
- const set=(k:string,val:string)=>item&&setValues(p=>({...p,[item.id]:{...p[item.id],[k]:val}}));
- const filtered=useMemo(()=>list.filter(x=>(x.name+" "+x.subtitle).toLowerCase().includes((search||externalQuery).toLowerCase())),[list,search,externalQuery]);
- const save=()=>setMessage("草稿已在本地原型状态中保存，未写入后端。");
- const publish=()=>{if(!item)return;setItems(p=>({...p,[kind]:p[kind].map(x=>x.id===item.id?{...x,status:"已发布",version:x.version==="草稿"?"v1.0":x.version}:x)}));setMessage("模拟发布完成；正式系统中发布新版本不会自动替换项目引用。");};
- const create=()=>{if(!newName.trim())return;const id=kind+"."+Date.now();const x={id,name:newName.trim(),subtitle:nav.find(n=>n.key===kind)?.title+" · 新建草稿",status:"草稿",version:"草稿"};setItems(p=>({...p,[kind]:[x,...p[kind]]}));setChosen(p=>({...p,[kind]:id}));setNewName("");setNewOpen(false);setMessage("已创建本地模拟草稿。");};
- const overview=<div className="cr-overview">
-  <div className="cr-intro"><div><small>CAPABILITY WORKSPACE</small><h2>能力服务于业务生产</h2><p>业务模块负责业务对象与用户流程；能力模块提供可配置、可追溯的执行能力。</p></div><span>原型 · 模拟数据</span></div>
-  <div className="cr-principles"><div><b>业务工作空间</b><p>定义做什么、处理业务对象、承接用户确认与保存。</p></div><div><b>能力工作空间</b><p>提供可复用能力：Skill、Prompt、Model、Context 与 Rule。</p></div><div><b>平台运行底座</b><p>负责任务调度、模型调用、执行记录与状态管理。</p></div></div>
-  <h3>能力目录</h3><div className="cr-card-grid">{nav.map(n=>{const I=n.icon;return <button key={n.key} onClick={()=>onSectionChange(n.key)}><I size={20}/><b>{n.title}</b><small>{n.desc}</small><em>{items[n.key].length} 项配置 <ChevronRight size={13}/></em></button>})}</div>
-  <div className="cr-sample"><div><h3>可复用能力</h3><p>Skill 描述一项可重复使用的工作能力；具体任务由业务流程发起，执行顺序和调度由 Workflow 负责。</p></div></div></div>;
- const listPane=<aside className="cr-list"><div className="cr-list-head"><b>{nav.find(n=>n.key===kind)?.title} 列表</b><button onClick={()=>setNewOpen(true)}><Plus size={13}/>新建</button></div><div className="cr-search"><Search size={13}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="搜索名称"/></div>{filtered.map(x=><button key={x.id} className={x.id===item?.id?"active":""} onClick={()=>setChosen(p=>({...p,[kind]:x.id}))}><b>{x.name}</b><small>{x.subtitle}</small><span>{x.status} · {x.version}</span></button>)}</aside>;
- const editorHead=<div className="cr-editor-head"><div><small>{kind.toUpperCase()} WORKSPACE</small><h2>{v.name}</h2><p>{nav.find(n=>n.key===kind)?.desc}</p></div><span>{item?.status} · {item?.version}</span></div>;
- const actions=<div className="cr-actions"><span>草稿修改不影响已发布版本；当前操作仅在本地模拟。</span><button onClick={save}><Save size={13}/>保存草稿</button><button className="primary" onClick={publish}>发布版本</button></div>;
- let editor:React.ReactNode=null;
- if(kind==="skill") editor=<>{editorHead}
-   <div className="cr-callout"><Zap size={16}/><div><b>Skill 是一项可复用的业务能力</b><p>在这里说明它能完成什么、需要哪些资料、应遵循什么要求，以及会交付什么结果。具体步骤调度由 Workflow 负责，不在 Skill 中编排。</p></div></div>
-   <div className="cr-grid">
-    <Field label="能力名称"><Input value={v.name||""} onChange={x=>set("name",x)}/></Field>
-    <Field label="适用业务阶段"><Select value={v.scene||"剧本创作"} onChange={x=>set("scene",x)} options={["原著理解","改编规划","剧本创作","视觉资产","分镜生产","视觉生成","审核交付"]}/></Field>
-    <Field label="能力用途" hint="用业务语言说明解决什么问题、适合什么场景。"><textarea className="cr-textarea" rows={3} value={v.description||"根据已确认的改编规划，生成指定集数的剧本草稿。"} onChange={e=>set("description",e.target.value)}/></Field>
-    <Field label="执行要求" hint="填写需要遵循的原则、质量要求和注意事项；无需拆分为步骤。"><textarea className="cr-textarea" rows={5} value={v.guidance||"遵循已确认的人物设定和剧情规划；保持人物行为与前序剧情连续；按照剧本结构输出场景、动作和对白。"} onChange={e=>set("guidance",e.target.value)}/></Field>
-   </div>
-   <h3>需要提供的资料</h3><p className="cr-muted">描述使用这项能力时需要准备的输入内容。</p>
-   <Field label="输入资料" hint="每行填写一项资料，可说明是否必需。"><textarea className="cr-textarea" rows={4} value={v.inputs||"已确认的改编规划（必需）\n本集分集大纲（必需）\n人物设定与关系（必需）\n用户补充创作要求（可选）"} onChange={e=>set("inputs",e.target.value)}/></Field>
-   <h3>预期交付结果</h3><p className="cr-muted">描述这项能力完成后会产生什么内容。</p>
-   <Field label="输出结果" hint="每行填写一项交付内容。"><textarea className="cr-textarea" rows={3} value={v.outputs||"结构完整的单集剧本草稿\n剧本结构检查结果\n需要用户确认的事项"} onChange={e=>set("outputs",e.target.value)}/></Field>
-   <h3>关联能力</h3><p className="cr-muted">关联能力为 Skill 提供支持，不代表在此定义执行顺序；实际使用版本由运行时按配置和任务要求确定。</p>
-   <div className="cr-bindings">
-    {[["Prompt","剧本初稿生成指令","用于组织模型生成内容","prompt"],["Context","剧本创作上下文","提供本次任务所需资料","context"],["Rule","剧本结构检查","检查明确的结构与质量要求","rule"]].map(x=><div key={x[0]}><small>{x[0]}</small><b>{x[1]}</b><em>{x[2]}</em><button onClick={()=>onSectionChange(x[3] as Kind)}>查看配置 <ArrowRight size={12}/></button></div>)}
-    <div className="cr-model-binding"><small>Model · 执行时选择</small><b>由业务任务选择已发布的模型配置</b><em>Skill 描述能力要求，不固定绑定某个供应商或模型版本。</em><button onClick={()=>onSectionChange("model")}>管理模型配置 <ArrowRight size={12}/></button></div>
-   </div>
-   <div className="cr-contract"><b>能力使用说明</b><p><strong>输入：</strong>使用者按上述要求提供资料</p><p><strong>输出：</strong>按定义交付结构化结果</p><p><strong>职责边界：</strong>Skill 定义能力；Workflow 负责步骤安排和任务调度。</p></div>{actions}</>; 
-  if(kind==="prompt") editor=<>{editorHead}<div className="cr-grid"><Field label="Prompt 名称"><Input value={v.name||""} onChange={x=>set("name",x)}/></Field><Field label="业务场景"><Select value={v.scene||"剧本创作"} onChange={x=>set("scene",x)} options={["剧本创作","原著理解","分镜生产","审核交付"]}/></Field></div><Field label="指令正文" hint="使用 {{variable_name}} 引用变量；业务资料由 Context 提供。"><textarea className="cr-textarea" value={v.body||"你是一名专业的漫剧编剧。请依据提供的改编规划、人物设定和本集创作要求，生成结构完整的剧本草稿。\\n\\n创作要求：{{creative_brief}}\\n本集上下文：{{episode_context}}\\n输出要求：{{output_schema}}"} onChange={e=>set("body",e.target.value)}/></Field><h3>变量定义</h3><p className="cr-muted">变量结构属于 Prompt 版本内容，发布后随版本冻结。</p><div className="cr-table"><div><b>变量标识</b><b>类型</b><b>必填</b><b>说明</b></div>{[["creative_brief","String","是","本集创作目标与用户补充要求"],["episode_context","Object","是","Context Builder 生成的任务上下文"],["output_schema","Object","是","剧本输出结构约束"]].map(x=><div key={x[0]}><code>{x[0]}</code><span>{x[1]}</span><span>{x[2]}</span><span>{x[3]}</span></div>)}</div>{actions}</>;
- if(kind==="model") editor=<>{editorHead}<div className="cr-callout"><Bot size={16}/><div><b>简化配置视图</b><p>业务选择模型配置；Provider、Model、Profile、Profile Version 等底层对象由系统管理。</p></div></div><div className="cr-grid"><Field label="配置名称"><Input value={v.name||""} onChange={x=>set("name",x)}/></Field><Field label="供应商"><Select value={v.provider||"火山引擎"} onChange={x=>set("provider",x)} options={["火山引擎","阿里云","OpenAI 兼容服务","自定义服务商"]}/></Field><Field label="模型名称"><Input value={v.model||"Doubao-Seed-1.6"} onChange={x=>set("model",x)}/></Field><Field label="API 地址"><Input value={v.endpoint||"https://ark.cn-beijing.volces.com/api/v3"} onChange={x=>set("endpoint",x)}/></Field><Field label="API 凭证" hint="原型不保存真实密钥，请勿填写真实凭证。"><Input value={v.credential||""} onChange={x=>set("credential",x)} placeholder="凭证引用 / 安全填写"/></Field><Field label="启用状态"><Select value={v.enabled||"启用"} onChange={x=>set("enabled",x)} options={["启用","停用"]}/></Field><Field label="温度参数"><Input value={v.temperature||"0.7"} onChange={x=>set("temperature",x)}/></Field><Field label="最大输出 Token"><Input value={v.tokens||"8192"} onChange={x=>set("tokens",x)}/></Field></div><div className="cr-warning"><CircleAlert size={14}/>凭证字段仅展示交互，不会连接服务；模型参数以真实供应商文档为准。</div><div className="cr-actions"><span>历史配置快照由系统追溯</span><button onClick={()=>setMessage("连接测试仅执行本地模拟，未发起网络请求。")}><Play size={13}/>测试配置</button><button onClick={save}><Save size={13}/>保存配置</button></div></>;
- if(kind==="context") editor=<>{editorHead}<p className="cr-muted">Context 定义本次任务需要哪些资料、如何筛选和组装；原始资料仍归业务模块管理。</p><h3>资料来源</h3><div className="cr-sources">{[["项目基础设定","项目模块 · 项目概况、题材、风格约束"],["已确认改编规划","改编规划模块 · 分集大纲、人物弧光"],["角色与世界观资料","视觉资产 / 原著理解 · 角色、关系、世界规则"],["前序剧集成果","剧本创作模块 · 已确认剧集摘要"],["当前任务信息","任务请求 · 集数、目标、用户补充要求"]].map((x,i)=><label key={x[0]}><input type="checkbox" defaultChecked={i!==3}/><span><b>{x[0]}</b><small>{x[1]}</small></span><em>{i===4?"必选":"可选"}</em></label>)}</div><div className="cr-grid"><Field label="筛选策略"><Select value={v.filter||"优先使用已确认成果"} onChange={x=>set("filter",x)} options={["优先使用已确认成果","按更新时间优先","按相关度优先"]}/></Field><Field label="冲突处理"><Select value={v.conflict||"已确认版本优先"} onChange={x=>set("conflict",x)} options={["已确认版本优先","最新版本优先","冲突时停止并提示"]}/></Field><Field label="上下文长度预算"><Input value={v.budget||"模型上下文窗口的 70%"} onChange={x=>set("budget",x)}/></Field><Field label="组装顺序"><Input value={v.order||"任务要求 → 改编规划 → 人物设定 → 前序成果"} onChange={x=>set("order",x)}/></Field></div><div className="cr-preview"><div><b>Context 预览</b><button onClick={()=>setPreview(!preview)}><Eye size={13}/>{preview?"收起":"预览组装结果"}</button></div>{preview?<pre>{'{\\n  "episode": 3,\\n  "confirmed_adaptation": "第 03 集分集大纲（模拟）",\\n  "character_bible": ["沈知夜", "林晚"],\\n  "previous_episode_summary": "前序剧集摘要（模拟）"\\n}'}</pre>:<p>展示本次任务最终取用的资料、来源和整理结果；当前为静态模拟。</p>}</div>{actions}</>;
- if(kind==="rule") editor=<>{editorHead}<p className="cr-muted">Rule 只判断明确、可验证的条件；不把主观文学质量判断伪装成确定性规则。</p><div className="cr-grid"><Field label="规则名称"><Input value={v.name||""} onChange={x=>set("name",x)}/></Field><Field label="适用场景"><Select value={v.scene||"剧本创作"} onChange={x=>set("scene",x)} options={["剧本创作","分镜生产","视觉生成","审核交付"]}/></Field><Field label="检查时机"><Select value={v.timing||"生成后输出检查"} onChange={x=>set("timing",x)} options={["执行前输入检查","生成后输出检查","保存前检查"]}/></Field><Field label="触发处理"><Select value={v.action||"阻止执行"} onChange={x=>set("action",x)} options={["阻止执行","警告并允许继续","提示补充资料"]}/></Field></div><h3>判断条件</h3><div className="cr-condition">{["业务对象：剧本草稿","字段：episodes[].scenes","运算符：数量大于","阈值：0"].map(x=><div key={x}>{x}</div>)}</div><Field label="命中后的处理说明"><textarea className="cr-textarea" value={v.message||"剧本必须至少包含一个场景；未满足时阻止提交，并提示补充场景内容。"} onChange={e=>set("message",e.target.value)}/></Field><div className="cr-test"><b>规则测试（本地模拟）</b><p>测试输入：剧本包含 3 个场景　<strong>通过 · MATCHED</strong></p><p>测试输入：剧本场景为空　<strong className="bad">未通过 · INVALID</strong></p><button onClick={()=>setMessage("规则测试完成：仅运行本地模拟判断。")}><Play size={13}/>运行测试</button></div>{actions}</>;
- if(kind==="dependency") editor=<>{editorHead}<div className="cr-callout"><GitBranch size={16}/><div><b>不需要手工维护关系图</b><p>依赖关系从 Skill 绑定、Prompt / Context / Rule 引用及运行记录中自动汇总。此处不提供拖拽节点或手工连线。</p></div></div><h3>关系概览：生成一集剧本</h3><div className="cr-relation"><div className="main"><Zap size={17}/><b>生成一集剧本</b><small>Skill · v1.0</small></div><div className="children">{[["Prompt","剧本初稿生成指令","v1.3"],["Model","主文本模型","配置 v3"],["Context","剧本创作上下文","v1.0"],["Rule","剧本结构检查","v1.1"]].map(x=><div key={x[0]}><small>{x[0]}</small><b>{x[1]}</b><em>{x[2]}</em></div>)}</div></div><h3>变更影响示例</h3><div className="cr-impact"><b>主文本模型</b><span>被 3 个 Skill 引用 · 2 个业务场景使用</span><button onClick={()=>setMessage("模拟影响分析：生成一集剧本、章节切分、镜头扩展。")}>查看影响范围 <ArrowRight size={13}/></button></div><div className="cr-warning"><CircleAlert size={14}/>真实关系应以已保存配置和任务实际使用快照为准，不能由 UI 自行推断。</div></>;
- const diagnostics=<div className="cr-editor"><div className="cr-editor-head"><div><small>RUNS & DIAGNOSTICS</small><h2>运行与诊断</h2><p>统一查看能力验证与业务生产执行记录。</p></div><span>本地演示</span></div><div className="cr-stats">{[["近期运行","18"],["成功","14"],["失败","2"],["运行中","2"]].map(x=><div key={x[0]}><small>{x[0]}</small><b>{x[1]}</b></div>)}</div><div className="cr-run-table"><div><b>任务 / 运行</b><b>类型</b><b>关联能力</b><b>状态</b><b>时间</b></div>{[["生成第 03 集剧本","业务生产","生成一集剧本 · Skill","成功","今天 09:40"],["Prompt 变量渲染测试","能力验证","剧本初稿生成指令","成功","今天 09:08"],["剧本结构检查","能力验证","剧本结构检查 · Rule","失败","今天 08:46"],["第 03 集视觉生成","业务生产","视觉生成模型","运行中","昨天 17:20"]].map(r=><div key={r[0]}>{r.map((x,i)=><span key={i}>{x}</span>)}</div>)}</div><button className="cr-primary" onClick={()=>onNavigate("tasks")}>打开任务中心 <ArrowRight size={13}/></button></div>;
- return section==="model" ? <ModelWorkspace/> : section==="prompt" ? <PromptStudio/> : section==="rule" ? <RuleWorkspace/> : <div className="cr-root"><div className="cr-notice"><span><Check size={13}/>{message}</span><button onClick={()=>setMessage("")}>×</button></div>{section==="overview"?overview:section==="diagnostics"?diagnostics:<div className="cr-layout">{listPane}<div className="cr-editor">{editor}</div></div>}{newOpen&&<div className="cr-mask" onClick={()=>setNewOpen(false)}><div className="cr-modal" onClick={e=>e.stopPropagation()}><b>新建 {nav.find(n=>n.key===kind)?.title}</b><Field label="名称"><Input value={newName} onChange={setNewName} placeholder="输入名称"/></Field><footer><button onClick={()=>setNewOpen(false)}>取消</button><button className="primary" onClick={create}>创建草稿</button></footer></div></div>}</div>;
+const starterFiles: Record<string, string> = {
+  "SKILL.md": "# 剧本生成 Skill\n\n## 能力目标\n根据用户选定的、已经确认的分集大纲，生成一整集可供后续分镜制作的剧本。\n\n## 适用范围\n适用于完成原著分析和分集规划后的剧本创作环节。\n\n## 输入资料\n- 全局故事资料与人物设定\n- 全局分集规划\n- 用户选定的当前集分集大纲\n- 对应原著章节（辅助核实）\n- 本次任务的额外创作要求\n\n## 创作边界\n- 不得改变当前集大纲的核心事件和剧情走向\n- 可以合理调整情节衔接、场次安排和对白\n- 不擅自改变已经确认的人物核心设定\n\n## 输出\n一次生成整集剧本，使用平台统一剧本格式，生成后按场次审核。",
+  "workflow.md": "# 工作流程\n\n1. 理解全局故事资料和人物设定。\n2. 阅读用户选定的当前集分集大纲。\n3. 核对必要的原著章节信息。\n4. 按大纲组织整集场次、动作和对白。\n5. 检查核心事件、人物设定与剧情走向是否一致。\n6. 输出完整剧本供用户逐场审核。",
+  "writing-principles.md": "# 剧作原则与改编约束\n\n- 尊重已确认分集大纲的核心事件与剧情走向。\n- 人物行为应符合已确认的性格、动机、背景和关系。\n- 场次衔接应清晰，避免无必要的重复叙述。\n- 对白应服务人物塑造、冲突和情节推进。",
+  "screenplay-format.md": "# 平台剧本格式\n\n此文件用于维护平台统一剧本格式规范。具体格式待专业设计确认，当前不预设外部项目格式。",
+  "examples/example.md": "# 示例\n\n此处放置经过审核的剧本示例。"
+};
+const initialSkills: Skill[] = [
+  { id:"story-analysis", name:"故事分析 Skill", description:"分析原著，提取故事信息、人物关系、关键事件与叙事线索。", stage:"原著理解", published:"V1.0", draft:false, updated:"今天 09:32", files:{...starterFiles,"SKILL.md":"# 故事分析 Skill\n\n## 能力目标\n分析原著并提取结构化故事信息。\n\n## 输出方向\n故事主线、关键事件、人物设定、人物关系、重要伏笔与世界观资料。\n"} },
+  { id:"adaptation", name:"分集规划 Skill", description:"依据原著分析和改编要求，规划全局分集结构与单集大纲。", stage:"改编规划", published:"V1.0", draft:false, updated:"今天 09:18", files:{...starterFiles,"SKILL.md":"# 分集规划 Skill\n\n## 能力目标\n依据原著分析和改编要求规划分集大纲。\n"} },
+  { id:"screenplay", name:"剧本生成 Skill", description:"依据用户确认的分集大纲，生成完整单集剧本。", stage:"剧本创作", published:"V1.2", draft:true, updated:"今天 10:06", files:starterFiles },
+  { id:"storyboard", name:"分镜 Skill", description:"将已审核的剧本转化为可供视觉制作的分镜脚本。", stage:"分镜生产", published:"尚未发布", draft:true, updated:"昨天 16:20", files:{"SKILL.md":"# 分镜 Skill\n\n## 能力目标\n将剧本转化为分镜脚本。\n\n## 专业内容\n待专业人员补充。"} },
+  { id:"visual-assets", name:"视觉资产提取 Skill", description:"从故事内容中统一识别和组织人物、场景、道具三类视觉资产。", stage:"视觉资产", published:"尚未发布", draft:true, updated:"昨天 15:10", files:{"SKILL.md":"# 视觉资产提取 Skill\n\n## 能力目标\n从故事内容中识别人物、场景和道具资产。\n\n## 专业内容\n待专业人员补充。"} }
+];
+const skillTemplates = [
+  ["故事分析","原著理解"],["分集规划","改编规划"],["剧本生成","剧本创作"],
+  ["分镜","分镜生产"],["视觉资产提取","视觉资产"]
+];
+const versions = [
+  {version:"V1.2",date:"2026-11-29 16:42",note:"完善人物设定约束与逐场审核要求",status:"当前发布"},
+  {version:"V1.1",date:"2026-11-25 11:08",note:"调整剧本输入资料说明",status:"历史版本"},
+  {version:"V1.0",date:"2026-11-21 18:30",note:"初始发布版本",status:"历史版本"}
+];
+const sections = [
+  {key:"skill" as const,label:"Skill 能力库",desc:"专业能力包的创建、编辑与发布"}
+];
+const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(" ");
+
+export default function CapabilityWorkspaceRedesigned({section,onSectionChange,onNavigate,externalQuery=""}:Props) {
+  const [skills,setSkills] = useState(initialSkills);
+  const [selectedId,setSelectedId] = useState("screenplay");
+  const [view,setView] = useState<View>("library");
+  const [modal,setModal] = useState<Modal>(null);
+  const [query,setQuery] = useState("");
+  const [fileName,setFileName] = useState("SKILL.md");
+  const [fileDraft,setFileDraft] = useState(starterFiles["SKILL.md"]);
+  const [newName,setNewName] = useState("新建 Skill");
+  const [newDescription,setNewDescription] = useState("");
+  const [template,setTemplate] = useState("空白 Skill");
+  const [importName,setImportName] = useState("");
+  const [importMode,setImportMode] = useState<"replace"|"merge">("replace");
+  const [message,setMessage] = useState("原型 · 模拟数据 · 未连接真实服务");
+  const [showPreview,setShowPreview] = useState(false);
+  const [advanced,setAdvanced] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const skill = skills.find(x=>x.id===selectedId) || skills[0];
+  const filtered = useMemo(()=>skills.filter(x=>(x.name+" "+x.description+" "+x.stage).toLowerCase().includes((query||externalQuery).toLowerCase())),[skills,query,externalQuery]);
+  const updateSkill = (patch:Partial<Skill>) => setSkills(p=>p.map(x=>x.id===selectedId?{...x,...patch}:x));
+  const openSkill = (id:string,next:View="detail") => {
+    setSelectedId(id); const target=skills.find(x=>x.id===id);
+    if(target){setFileName(Object.keys(target.files)[0]||"SKILL.md");setFileDraft(target.files[Object.keys(target.files)[0]]||"");}
+    setView(next);
+  };
+  const saveFile = () => { updateSkill({files:{...skill.files,[fileName]:fileDraft},draft:true,updated:"刚刚"}); setMessage("草稿已保存（本地原型模拟），已发布版本不受影响。"); };
+  const createSkill = () => {
+    const label=template==="空白 Skill"?"新建 Skill":template+" Skill";
+    const files=template==="空白 Skill"?{"SKILL.md":"# "+label+"\n\n## 能力目标\n\n请填写此 Skill 的专业能力说明。\n"}:{...starterFiles,"SKILL.md":"# "+label+"\n\n## 能力目标\n\n请补充该能力的专业目标、输入和输出。\n"};
+    const item:Skill={id:"skill-"+Date.now(),name:newName.trim()||label,description:newDescription||"尚未填写能力简介",stage:skillTemplates.find(x=>x[0]===template)?.[1]||"未分类",published:"尚未发布",draft:true,updated:"刚刚",files};
+    setSkills(p=>[item,...p]);setSelectedId(item.id);setFileName("SKILL.md");setFileDraft(files["SKILL.md"]);setModal(null);setView("editor");setMessage("已创建草稿 Skill 包。");
+  };
+  const handleZip = (file?:File) => {
+    if(!file)return;
+    setImportName(file.name);
+    setModal("import");
+    setMessage("已选择 ZIP 文件。当前原型仅演示导入检查与确认界面，不会解压或写入文件。");
+  };
+  const confirmImport = () => { updateSkill({draft:true,updated:"刚刚"});setModal(null);setMessage("导入操作已在原型中模拟；真实 ZIP 解压、结构校验与文件替换尚未接入。"); };
+  const publish = () => { updateSkill({published:"V"+(Number(skill.published.replace("V","").split(".")[0]||0)+1)+".0",draft:false,updated:"刚刚"});setModal(null);setView("detail");setMessage("模拟发布完成。正式系统应生成不可变版本，不修改历史版本。"); };
+  const exportZip = () => setMessage("ZIP 导出入口已设计；当前原型未接入真实打包与下载。");
+  const fileKeys=Object.keys(skill.files);
+  const selectFile=(name:string)=>{setFileName(name);setFileDraft(skill.files[name]||"");setShowPreview(false);};
+  const currentSection=section==="prompt"?"prompt":section==="model"?"model":section==="context"?"context":section==="diagnostics"?"diagnostics":"skill";
+
+  if(currentSection==="prompt") return <PromptStudio/>;
+  if(currentSection==="model") return <ModelWorkspace/>;
+  if(currentSection==="context") return <div className="cr-root"><div className="cr-section-head"><div><span className="cr-eyebrow">CONTEXT WORKSPACE</span><h2>Context 管理</h2><p>管理任务所需资料的选择与组装方式；原始资料仍归项目业务模块管理。</p></div></div><div className="cr-context-grid"><article><BookOpen/><b>项目资料</b><p>故事设定、人物资料、已确认改编规划。</p></article><article><FileText/><b>生产成果</b><p>剧本、分镜、视觉资产及已确认的前序成果。</p></article><article><Settings2/><b>任务上下文</b><p>按当前业务环节组合资料，执行时固定实际输入快照。</p></article></div></div>;
+  if(currentSection==="diagnostics") return <div className="cr-root"><div className="cr-section-head"><div><span className="cr-eyebrow">RUNS & DIAGNOSTICS</span><h2>运行与诊断</h2><p>查看业务生产与能力验证记录。当前仅展示原型模拟数据。</p></div></div><div className="cr-placeholder"><ActivityIcon/><b>运行记录仍由任务中心统一承载</b><p>可前往任务中心查看任务状态和执行结果。</p><button onClick={()=>onNavigate("tasks")}>打开任务中心 <ArrowRight size={14}/></button></div></div>;
+
+  return <div className="cr-root">
+    <div className="cr-workspace-head">
+      <div><span className="cr-eyebrow">CAPABILITY WORKSPACE / SKILL</span><h2>Skill 能力库</h2><p>以专业文件包维护可复用能力，在业务环节中选择已发布版本。</p></div>
+      <div className="cr-head-actions"><button className="cr-button secondary" onClick={()=>{setModal("create");setTemplate("空白 Skill");}}><Plus size={14}/>新建 Skill</button><button className="cr-button primary" onClick={()=>fileInput.current?.click()}><Upload size={14}/>导入 ZIP</button><input ref={fileInput} hidden type="file" accept=".zip,application/zip" onChange={e=>handleZip(e.target.files?.[0])}/></div>
+    </div>
+    <div className="cr-skill-tabs">
+      <button className={view==="library"?"active":""} onClick={()=>setView("library")}>能力库</button>
+      {view!=="library"&&<><ChevronRight size={13}/><button className={view==="detail"?"active":""} onClick={()=>setView("detail")}>{skill.name}</button></>}
+      {view==="editor"&&<><ChevronRight size={13}/><button className="active">编辑工作区</button></>}
+      {view==="versions"&&<><ChevronRight size={13}/><button className="active">版本历史</button></>}
+    </div>
+
+    {view==="library"&&<div className="cr-library">
+      <div className="cr-library-toolbar"><div><b>核心创作能力</b><span>{skills.length} 个 Skill</span></div><label className="cr-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索 Skill 名称、用途或业务环节"/></label></div>
+      <div className="cr-skill-grid">{filtered.map((item)=> <button className="cr-skill-card" key={item.id} onClick={()=>openSkill(item.id)}>
+        <div className="cr-skill-card-top"><span className="cr-skill-icon"><Zap size={19}/></span><span className={item.published==="尚未发布"?"cr-status muted":"cr-status good"}>{item.published==="尚未发布"?"未发布":item.published}</span></div>
+        <b>{item.name}</b><p>{item.description}</p>
+        <div className="cr-skill-card-meta"><span>{item.stage}</span><span>{item.draft?"有未发布修改":"已同步发布"}</span></div>
+        <div className="cr-skill-card-foot"><span>更新于 {item.updated}</span><ChevronRight size={15}/></div>
+      </button>)}</div>
+      <div className="cr-library-foot"><div><Package size={16}/><span><b>专业能力包</b><small>支持平台内编辑与本地 ZIP 维护；草稿与已发布版本相互隔离。</small></span></div><button onClick={()=>setModal("create")}>从模板创建 <ArrowRight size={14}/></button></div>
+    </div>}
+
+    {view==="detail"&&<div className="cr-detail-layout">
+      <section className="cr-detail-main">
+        <div className="cr-detail-title"><span className="cr-skill-icon large"><Zap size={23}/></span><div><div className="cr-title-line"><h3>{skill.name}</h3><span className={skill.published==="尚未发布"?"cr-status muted":"cr-status good"}>{skill.published==="尚未发布"?"未发布":"已发布"}</span></div><p>{skill.description}</p></div></div>
+        <div className="cr-detail-stats"><div><small>当前发布版本</small><b>{skill.published}</b></div><div><small>草稿状态</small><b>{skill.draft?"有未发布修改":"与发布版本一致"}</b></div><div><small>适用业务环节</small><b>{skill.stage}</b></div></div>
+        <div className="cr-detail-section"><div className="cr-section-title"><b>能力包文件</b><button onClick={()=>setView("editor")}>进入编辑 <ArrowRight size={13}/></button></div><div className="cr-file-list">{Object.keys(skill.files).map(name=><button key={name} onClick={()=>{selectFile(name);setView("editor");}}><FileText size={15}/><span>{name}</span><small>{name==="SKILL.md"?"入口文件":"文件"}</small><ChevronRight size={14}/></button>)}</div></div>
+        <div className="cr-detail-section"><div className="cr-section-title"><b>业务使用</b><span>剧本创作任务示例</span></div><div className="cr-usage"><div><span>专业能力</span><b>{skill.name} · {skill.published}</b></div><div><span>本次任务要求</span><b>剧本初稿生成 Prompt · V1.3</b></div><div><span>模型配置</span><b>主文本生成 Profile · V3</b></div><div><span>业务资料</span><b>全局故事资料 + 已确认分集大纲 + 原著章节</b></div></div><p className="cr-hint">示意配置。实际任务开始时应固定所选版本及业务资料快照；此处不连接真实执行服务。</p></div>
+      </section>
+      <aside className="cr-detail-side"><div className="cr-side-card"><b>版本与操作</b><div className="cr-side-version"><span>当前发布</span><strong>{skill.published}</strong></div><div className="cr-side-version"><span>草稿</span><strong>{skill.draft?"有未发布修改":"无"}</strong></div><button className="cr-button primary full" onClick={()=>{setFileName(Object.keys(skill.files)[0]||"SKILL.md");setFileDraft(skill.files[Object.keys(skill.files)[0]]||"");setView("editor");}}>编辑 Skill</button><button className="cr-button secondary full" onClick={exportZip}><ArrowDownToLine size={14}/>导出 ZIP</button><button className="cr-button secondary full" onClick={()=>setView("versions")}><History size={14}/>版本历史</button><button className="cr-button secondary full" onClick={()=>setModal("publish")}><Check size={14}/>检查并发布</button></div></aside>
+    </div>}
+
+    {view==="editor"&&<div className="cr-editor-shell">
+      <div className="cr-editor-toolbar"><div><b>{skill.name}</b><span className="cr-status draft">草稿编辑</span><small>修改不会覆盖当前已发布版本</small></div><div><button className="cr-button secondary" onClick={()=>setShowPreview(!showPreview)}>{showPreview?"返回编辑":"预览"}</button><button className="cr-button secondary" onClick={()=>fileInput.current?.click()}><Upload size={13}/>导入 ZIP</button><button className="cr-button secondary" onClick={exportZip}><ArrowDownToLine size={13}/>导出 ZIP</button><button className="cr-button primary" onClick={saveFile}>保存草稿</button></div></div>
+      <div className="cr-editor-body">
+        <aside className="cr-file-tree"><div className="cr-pane-head">文件 <span><button title="新建文件" onClick={()=>{const n="new-file.md";updateSkill({files:{...skill.files,[n]:"# 新文件\n\n"}});selectFile(n);}}><FilePlus2 size={14}/></button><button title="新建文件夹（示意）" onClick={()=>setMessage("目录管理为原型交互示意。")}><FolderPlus size={14}/></button></span></div>
+          {fileKeys.map(name=><button key={name} className={fileName===name?"selected":""} onClick={()=>selectFile(name)}>{name.includes("/")?<Folder size={14}/>:<FileText size={14}/>}<span>{name}</span></button>)}
+        </aside>
+        <section className="cr-code-pane"><div className="cr-pane-head"><span><Code2 size={14}/>{fileName}</span><small>Markdown · UTF-8</small></div><textarea aria-label="Markdown 文件编辑器" spellCheck={false} value={fileDraft} onChange={e=>setFileDraft(e.target.value)}/><div className="cr-editor-status"><span>Markdown</span><span>本地草稿 · 未连接文件存储</span></div></section>
+        {showPreview&&<aside className="cr-preview-pane"><div className="cr-pane-head">内容预览</div><pre>{fileDraft}</pre></aside>}
+      </div>
+      <div className="cr-editor-bottom"><span><CircleAlert size={13}/>自动保存未接入；请使用“保存草稿”保存本地原型状态。</span><button className="cr-button primary" onClick={()=>setModal("publish")}>检查并发布 <ArrowRight size={13}/></button></div>
+    </div>}
+
+    {view==="versions"&&<div className="cr-versions"><div className="cr-section-title"><div><b>版本历史</b><p>已发布版本独立保存；后续草稿修改不影响历史任务引用。</p></div><button className="cr-button secondary" onClick={exportZip}><ArrowDownToLine size={14}/>导出当前发布包</button></div><div className="cr-version-list">{versions.map(v=><article key={v.version}><span className="cr-version-dot"/><div><div className="cr-title-line"><b>{v.version}</b><span className={v.status==="当前发布"?"cr-status good":"cr-status muted"}>{v.status}</span></div><p>{v.note}</p><small>{v.date}</small></div><button className="cr-button secondary" onClick={()=>setMessage(v.version+" 内容查看为原型示意，未连接版本存储。")}>查看版本</button></article>)}</div></div>}
+    <div className="cr-feedback"><Check size={13}/>{message}<button onClick={()=>setMessage("")} aria-label="关闭提示"><X size={13}/></button></div>
+
+    {modal&&<div className="cr-modal-backdrop" onClick={()=>setModal(null)}><div className="cr-modal" onClick={e=>e.stopPropagation()}>
+      <div className="cr-modal-head"><div><b>{modal==="create"?"新建 Skill":modal==="import"?"导入 Skill ZIP":"发布前检查"}</b><p>{modal==="create"?"选择模板或从空白包开始。":modal==="import"?"检查文件包并预览导入影响。":"检查通过后创建一个新的不可变版本。"}</p></div><button onClick={()=>setModal(null)}><X size={17}/></button></div>
+      {modal==="create"&&<div className="cr-modal-content"><label>创建方式<select value={template} onChange={e=>setTemplate(e.target.value)}><option>空白 Skill</option>{skillTemplates.map(x=><option key={x[0]}>{x[0]}</option>)}</select></label><label>Skill 名称<input value={newName} onChange={e=>setNewName(e.target.value)}/></label><label>能力简介<textarea value={newDescription} onChange={e=>setNewDescription(e.target.value)} placeholder="描述这个 Skill 的专业用途"/></label><div className="cr-template-note"><LayoutTemplate size={15}/>模板仅提供入口文件与基础目录，不预置未经审核的专业规则。</div></div>}
+      {modal==="import"&&<div className="cr-modal-content"><div className="cr-import-file"><FileArchive size={24}/><div><b>{importName}</b><small>ZIP 文件 · 原型模拟检查</small></div></div><div className="cr-check-list"><span><Check size={14}/>已选择 ZIP 文件</span><span><Check size={14}/>导入目标：当前 Skill 草稿</span><span><CircleAlert size={14}/>真实目录解析、入口文件与引用检查尚未接入</span></div><label>导入策略<select value={importMode} onChange={e=>setImportMode(e.target.value as "replace"|"merge")}><option value="replace">完整替换当前草稿（模拟）</option><option value="merge">合并到当前草稿（模拟）</option></select></label><p className="cr-hint">确认前应预览文件差异。导入不会覆盖已发布版本。当前按钮仅演示交互，不会解压 ZIP。</p></div>}
+      {modal==="publish"&&<div className="cr-modal-content"><div className="cr-check-list"><span><Check size={14}/>入口文件 SKILL.md 存在</span><span><Check size={14}/>文件内容可读取</span><span><CircleAlert size={14}/>文件引用与包结构检查尚未接入</span><span><CircleAlert size={14}/>专业内容需由专业人员预览确认</span></div><label>版本说明<textarea placeholder="简要说明本次版本变更"/></label><p className="cr-hint">这是发布流程示意。真实发布必须在完整检查通过后执行。</p></div>}
+      <div className="cr-modal-foot"><button className="cr-button secondary" onClick={()=>setModal(null)}>取消</button><button className="cr-button primary" onClick={modal==="create"?createSkill:modal==="import"?confirmImport:publish}>{modal==="create"?"创建并编辑":modal==="import"?"确认导入（模拟）":"确认发布（模拟）"}</button></div>
+    </div></div>}
+  </div>;
 }
+function ActivityIcon(){return <Clock3 size={26}/>;}
