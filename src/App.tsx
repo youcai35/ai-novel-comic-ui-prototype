@@ -55,9 +55,9 @@ const capabilityNav: NavItem[] = [
 ];
 
 const projects = [
-  { name: "长夜行", type: "玄幻 · 72 集规划", status: "制作中", progress: 68, updated: "今天 09:12" },
-  { name: "山海纪事", type: "奇幻 · 36 集规划", status: "规划中", progress: 32, updated: "昨天 16:40" },
-  { name: "雾都来信", type: "悬疑 · 24 集规划", status: "草稿", progress: 12, updated: "11 月 26 日" },
+  { name: "长夜行", type: "玄幻 · 72 集规划", status: "制作中", progress: 68, updated: "今天 09:12", owner: "林知远" },
+  { name: "山海纪事", type: "奇幻 · 36 集规划", status: "规划中", progress: 32, updated: "昨天 16:40", owner: "林知远" },
+  { name: "雾都来信", type: "悬疑 · 24 集规划", status: "草稿", progress: 12, updated: "11 月 26 日", owner: "周予安" },
 ];
 
 const taskRows = [
@@ -108,7 +108,7 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [toast, setToast] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [projectMode, setProjectMode] = useState<"production" | "empty" | "issue">("production");
+  const [projectMode, setProjectMode] = useState<"production" | "empty" | "review" | "issue">("production");
   const [capScenario, setCapScenario] = useState<Scenario>("normal");
   const [taskDetail, setTaskDetail] = useState<(typeof taskRows)[number] | null>(null);
 
@@ -170,7 +170,7 @@ export default function App() {
     ? ["业务工作空间", ...(page === "projects" ? [] : [`《${project}》`]), sectionTitle]
     : isCapability ? ["能力工作空间", sectionTitle] : ["平台", "任务中心"];
   const canvasStatus = page === "workspace"
-    ? projectMode === "empty" ? "空项目" : projectMode === "issue" ? "有异常" : "制作中"
+    ? projectMode === "empty" ? "空项目" : projectMode === "review" ? "待确认" : projectMode === "issue" ? "有异常" : "制作中"
     : undefined;
   const canvasIntro = page === "stage"
     ? `《${project}》 · 七阶段生产工作区`
@@ -208,12 +208,12 @@ export default function App() {
           <div className="profile-wrap">
             <button className="profile-button" onClick={() => setProfileMenu(!profileMenu)}>
               <span className="avatar">U</span>
-              <span className="profile-name">工作空间用户</span>
+              <span className="profile-name">林知远</span>
               <ChevronDown size={14} />
             </button>
             {profileMenu && (
               <div className="dropdown profile-dropdown">
-                <div className="dropdown-user"><strong>工作空间用户</strong><small>user@example.com</small></div>
+                <div className="dropdown-user"><strong>林知远</strong><small>lin.zhiyuan@example.com · 项目主理人</small></div>
                 <button onClick={() => announce("账户与设置为原型预览")}><Settings2 size={15} /> 账户与设置</button>
                 <button onClick={() => announce("退出登录为原型预览")}><LogOut size={15} /> 退出登录（原型）</button>
               </div>
@@ -294,7 +294,6 @@ export default function App() {
 
           <div className="sidebar-bottom">
             <button className="side-link" onClick={() => openStage("assets")}><Archive size={17} />{!collapsed && <span>资产库</span>}</button>
-            <button className="side-link" onClick={() => announce("团队与成员为原型预览")}><Users size={17} />{!collapsed && <span>团队与成员</span>}</button>
             <button className="side-link" onClick={() => { setSettingsOpen(true); }}><Settings2 size={17} />{!collapsed && <span>原型设置</span>}</button>
           </div>
         </aside>
@@ -347,6 +346,7 @@ export default function App() {
                         <div className="project-card-body">
                           <div className="project-card-title"><h3>{item.name}</h3><button className="icon-button tiny" onClick={() => announce("项目操作菜单为原型预览")}><MoreHorizontalIcon /></button></div>
                           <p>{item.type}</p>
+                          <div className="project-owner-line"><Users size={13} /> 归属人员：{item.owner}</div>
                           <div className="project-status"><span className={`status-dot status-${index}`} />{item.status}<span className="updated">{item.updated}</span></div>
                           <div className="progress-label"><span>制作进度</span><strong>{item.progress}%</strong></div>
                           <div className="progress-track"><div style={{ width: `${item.progress}%` }} /></div>
@@ -469,9 +469,9 @@ export default function App() {
               <section>
                 <h3>项目演示状态</h3>
                 <div className="ash-option-row">
-                  {(["production", "empty", "issue"] as const).map((mode) => (
-                    <button key={mode} className={projectMode === mode ? "active" : ""} onClick={() => { setProjectMode(mode); announce(`项目演示状态已切换：${mode === "production" ? "制作中" : mode === "empty" ? "空项目" : "有异常"}`); }}>
-                      {mode === "production" ? "制作中" : mode === "empty" ? "空项目" : "有异常"}
+                  {(["production", "empty", "review", "issue"] as const).map((mode) => (
+                    <button key={mode} className={projectMode === mode ? "active" : ""} onClick={() => { setProjectMode(mode); announce(`项目演示状态已切换：${mode === "production" ? "制作中" : mode === "empty" ? "空项目" : mode === "review" ? "待确认" : "有异常"}`); }}>
+                      {mode === "production" ? "制作中" : mode === "empty" ? "空项目" : mode === "review" ? "待确认" : "有异常"}
                     </button>
                   ))}
                 </div>
