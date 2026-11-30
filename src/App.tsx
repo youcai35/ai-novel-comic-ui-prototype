@@ -117,7 +117,15 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [toast, setToast] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [projectMode, setProjectMode] = useState<"production" | "empty" | "review" | "issue">("production");
+  const [projectModes, setProjectModes] = useState<Record<string, "production" | "empty" | "review" | "issue">>({
+    "长夜行": "production",
+    "山海纪事": "production",
+    "雾都来信": "production",
+  });
+  const projectMode = projectModes[project] ?? (emptyProjectNames.includes(project) ? "empty" : "production");
+  const setProjectMode = (mode: "production" | "empty" | "review" | "issue") => {
+    setProjectModes((current) => ({ ...current, [project]: mode }));
+  };
   const [capScenario, setCapScenario] = useState<Scenario>("normal");
   const [taskDetail, setTaskDetail] = useState<(typeof taskRows)[number] | null>(null);
 
@@ -173,7 +181,7 @@ export default function App() {
     const created = { name: data.name, type: data.genre + " · " + (data.episodes ? data.episodes + " 集规划" : "集数待定"), status: "草稿", progress: 0, updated: "刚刚", owner: "林知远" };
     setProjects((current) => [created, ...current]);
     setEmptyProjectNames((current) => [...current, data.name]);
-    setProjectMode("empty");
+    setProjectModes((current) => ({ ...current, [data.name]: "empty" }));
     navigate({ workspace: "business", page: "workspace", project: data.name });
     announce("项目已创建，已进入空项目工作台（模拟数据）");
   };
@@ -403,15 +411,17 @@ export default function App() {
               />
             )}
 
-            {page === "stage" && (
-              <ProductionStages
-                key={project}
-                stage={stage}
-                projectName={project}
-                isEmptyProject={emptyProjectNames.includes(project)}
-                onStageChange={(next) => navigate({ stage: next })}
-                onNavigate={switchWorkspace}
-              />
+            {(page === "workspace" || page === "stage") && (
+              <div style={{ display: page === "stage" ? "block" : "none" }}>
+                <ProductionStages
+                  key={project}
+                  stage={stage}
+                  projectName={project}
+                  isEmptyProject={emptyProjectNames.includes(project) || projectMode === "empty"}
+                  onStageChange={(next) => navigate({ stage: next })}
+                  onNavigate={switchWorkspace}
+                />
+              </div>
             )}
 
             {isCapability && (
