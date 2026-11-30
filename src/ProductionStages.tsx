@@ -492,7 +492,34 @@ export default function ProductionStages({
             <button className="ps-button primary" onClick={() => openModal(`${current.name}工作区操作`)}>＋ 新建内容</button>
           </div>
         </div>
+        <div className="ps-stage-owner">
+          <span><i>林</i><small>项目归属</small><b>林知远</b></span>
+          <span><i className="muted">周</i><small>最近操作</small><b>周予安 · 今天 09:12</b></span>
+          <span className="ps-stage-owner-note">本阶段成果可被后续阶段引用，确认后再继续流转</span>
+        </div>
         <div className="ps-content">{content}</div>
+        <section className="ps-flow-bridge">
+          <div><small>上游输入</small><b>{({
+            source: "项目基础信息与原著资料",
+            adaptation: "原著理解成果 · 故事梗概 / 人物关系 / 世界观",
+            script: "改编定位 · 故事设定 · 分集规划",
+            assets: "剧本人物、场景与道具引用",
+            storyboard: "已确认剧本与视觉资产版本",
+            generation: "分镜镜头、景别、运镜与视觉提示词",
+            delivery: "剧本、视觉资产、分镜及生成结果",
+          } as Record<StageKey, string>)[stage]}</b><span>可查看来源内容与版本</span></div>
+          <div className="ps-flow-arrow">→</div>
+          <div><small>本阶段产出</small><b>{({
+            source: "原著理解成果包",
+            adaptation: "改编方案与分集大纲",
+            script: "分集剧本与场景文本",
+            assets: "角色、场景、道具资产及版本",
+            storyboard: "镜头序列与分镜描述",
+            generation: "图片、视频生成结果及筛选版本",
+            delivery: "审核结论与交付版本",
+          } as Record<StageKey, string>)[stage]}</b><span>将成为下一阶段可引用资料</span></div>
+          <button className="ps-button primary" onClick={() => changeStage(stageDefinitions[Math.min(stageDefinitions.findIndex((item) => item.key === stage) + 1, 6)].key)}>{stage === "delivery" ? "查看交付成果" : "进入下一阶段"} →</button>
+        </section>
         <footer className="ps-footer">AI 漫剧创作平台 · 独立交互原型 · 模拟数据，不代表真实业务状态</footer>
       </main>
 
