@@ -89,13 +89,13 @@ export const KIND_META: Record<CapabilityKind, { label: string; desc: string; ey
 };
 
 export const SECTION_TITLE: Record<CapabilitySection, string> = {
-  overview: "能力总览",
+  overview: "Skill 能力库",
   prompt: "Prompt 编辑器",
-  rule: "Rule 编辑器",
+  rule: "平台内部校验",
   model: "Model 配置工作区",
-  skill: "Skill 管理工作区",
+  skill: "Skill 能力库",
   context: "Context 管理工作区",
-  dependency: "Dependency 关系工作区",
+  dependency: "内部能力关系",
   diagnostics: "运行与诊断",
 };
 
