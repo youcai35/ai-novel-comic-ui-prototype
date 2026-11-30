@@ -178,7 +178,10 @@ export default function ProductionStages({
   const [adaptationConfirmed, setAdaptationConfirmed] = useState(false);
 
   const current = stageDefinitions.find((item) => item.key === stage)!;
-  const currentEpisode = episodes.find((item) => item.id === episode)!;
+  const scriptEpisodeRows = adaptationEpisodes.length
+    ? adaptationEpisodes.map((item, index) => ({ id: `ep${String(index + 1).padStart(2, "0")}`, name: `第 ${String(index + 1).padStart(2, "0")} 集`, title: item.title, status: item.status, words: 0 }))
+    : isEmptyProject ? [] : episodes;
+  const currentEpisode = scriptEpisodeRows.find((item) => item.id === episode) || scriptEpisodeRows[0] || { id: "", name: "尚未确认分集", title: "请先完成改编规划", status: "待确认", words: 0 };
   const filteredChapters = sourceChapters.filter((item) =>
     `${item.name}${item.detail}`.toLowerCase().includes(search.toLowerCase())
   );
@@ -393,14 +396,28 @@ export default function ProductionStages({
   };
 
 
-  const renderScript = () => (
+  const renderScript = () => isEmptyProject && (!adaptationConfirmed || scriptEpisodeRows.length === 0) ? (
+    <div className="ps-script-gate">
+      <div className="ps-source-onboarding-icon">▤</div>
+      <div className="ps-eyebrow">SCRIPT CREATION · UPSTREAM REQUIRED</div>
+      <h2>先确认改编方案，再开始剧本创作</h2>
+      <p>剧本创作将承接改编定位、故事设定和已确认的分集大纲。当前项目尚未形成可用的上游成果。</p>
+      <div className="ps-script-gate-summary"><span><b>{adaptationEpisodes.length}</b> 集已规划</span><span><b>{adaptationEpisodes.filter((item) => item.status === "已确认").length}</b> 集已确认</span><span><b>{adaptationConfirmed ? "已确认" : "未确认"}</b> 改编方案</span></div>
+      <button className="ps-button primary" onClick={() => changeStage("adaptation")}>返回改编规划 →</button>
+      <small>原型模拟：确认改编方案后，剧本工作区将展示对应分集大纲与引用信息。</small>
+    </div>
+  ) : (
     <>
-      <Panel title="本次剧本生成配置" eyebrow="TASK EXECUTION CONFIGURATION" className="ps-execution-config" action={<Badge tone={episode === "ep01" || episode === "ep02" ? "success" : "warning"}>{episode === "ep01" || episode === "ep02" ? "分集大纲已确认" : "分集大纲待确认"}</Badge>}>
+      <div className="ps-script-upstream">
+        <div><small>本阶段依据</small><b>改编规划 V{adaptationVersion} · {scriptEpisodeRows.length} 集分集大纲</b><span>{isEmptyProject ? "来自当前项目已确认的改编成果" : "演示项目的改编成果引用"}</span></div>
+        <button className="ps-link" onClick={() => changeStage("adaptation")}>查看改编成果 →</button>
+      </div>
+      <Panel title="本次剧本生成配置" eyebrow="TASK EXECUTION CONFIGURATION" className="ps-execution-config" action={<Badge tone={currentEpisode.status === "已确认" || currentEpisode.status === "已完成" ? "success" : "warning"}>{currentEpisode.status === "已确认" || currentEpisode.status === "已完成" ? "分集大纲已确认" : "分集大纲待确认"}</Badge>}>
         <div className="ps-execution-grid">
           <label><span>专业能力 Skill</span><select value={selectedSkill} onChange={(e) => setSelectedSkill(e.target.value)}><option>剧本生成 Skill · V1.2</option><option>剧本生成 Skill · V1.1</option></select><small>推荐能力 · 仅选择已发布版本</small></label>
           <label><span>本次任务要求 Prompt</span><select value={selectedPrompt} onChange={(e) => setSelectedPrompt(e.target.value)}><option>剧本初稿生成 Prompt · V1.3</option><option>剧本初稿生成 Prompt · V1.2</option></select></label>
           <label><span>模型配置 Model Profile</span><select value={selectedProfile} onChange={(e) => setSelectedProfile(e.target.value)}><option>主文本生成 Profile · V3</option><option>备用文本生成 Profile · V1</option></select></label>
-          <div className="ps-execution-context"><span>业务资料 Context</span><b>全局故事资料 · 当前集分集大纲 · 对应原著章节</b><small>当前集：{currentEpisode.name} · {currentEpisode.title} · {episode === "ep01" || episode === "ep02" ? "大纲已确认" : "需先完成并确认分集大纲"}</small></div>
+          <div className="ps-execution-context"><span>业务资料 Context</span><b>改编故事设定 · 当前集分集大纲 · 对应原著章节</b><small>当前集：{currentEpisode.name} · {currentEpisode.title} · {currentEpisode.status === "已确认" || currentEpisode.status === "已完成" ? "大纲已确认" : "建议先确认分集大纲"}</small></div>
         </div>
         <button className="ps-execution-advanced" onClick={() => setShowAdvancedExecution(!showAdvancedExecution)}>{showAdvancedExecution ? "收起高级配置" : "高级配置"} <span>{showAdvancedExecution ? "−" : "+"}</span></button>
         {showAdvancedExecution && <div className="ps-execution-advanced-body"><p>Skill、Prompt 与 Model Profile 版本将在任务开始时固定；更换模型不会改变 Skill 的专业内容。</p><p>高级模型参数按当前模型支持项展示。当前为模拟数据，未连接真实配置服务。</p></div>}
@@ -408,7 +425,7 @@ export default function ProductionStages({
       </Panel>
       <div className="ps-script-toolbar">
         <div className="ps-episode-tabs">
-          {episodes.map((item) => <button key={item.id} className={episode === item.id ? "active" : ""} onClick={() => setEpisode(item.id)}>{item.name}</button>)}
+          {scriptEpisodeRows.map((item) => <button key={item.id} className={episode === item.id ? "active" : ""} onClick={() => setEpisode(item.id)}>{item.name}</button>)}
         </div>
         <div className="ps-toolbar-actions"><Badge tone="success">自动保存 · 模拟</Badge><button className="ps-button" onClick={() => openModal("剧本版本历史")}>版本历史</button><button className="ps-button primary" onClick={() => announce("剧本已保存（模拟）")}>保存版本</button></div>
       </div>
@@ -431,6 +448,7 @@ export default function ProductionStages({
       </div>
     </>
   );
+
 
   const renderAssets = () => {
     const assetItems = assetTab === "角色" ? characters : assetTab === "场景" ? scenes : props;
