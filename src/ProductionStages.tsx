@@ -119,12 +119,14 @@ type NavTarget = "business" | "capability" | "tasks";
 export default function ProductionStages({
   stage = "source",
   projectName = "长夜行",
+  isEmptyProject = false,
   onStageChange,
   onBack,
   onNavigate,
 }: {
   stage?: StageKey;
   projectName?: string;
+  isEmptyProject?: boolean;
   onStageChange?: (key: StageKey) => void;
   onBack?: () => void;
   onNavigate?: (target: NavTarget) => void;
@@ -132,6 +134,8 @@ export default function ProductionStages({
   const setStage = (next: StageKey) => onStageChange?.(next);
   const [episode, setEpisode] = useState("ep03");
   const [selectedChapter, setSelectedChapter] = useState(0);
+  const [sourceFileName, setSourceFileName] = useState("");
+  const [sourceAnalyzed, setSourceAnalyzed] = useState(false);
   const [assetTab, setAssetTab] = useState("角色");
   const [selectedAsset, setSelectedAsset] = useState("沈知夜");
   const [selectedShot, setSelectedShot] = useState("S01");
@@ -186,7 +190,30 @@ export default function ProductionStages({
     setNotice("");
   };
 
-  const renderSource = () => (
+  const renderSource = () => isEmptyProject ? (
+    <div className="ps-source-onboarding">
+      <div className="ps-source-onboarding-copy">
+        <div className="ps-source-onboarding-icon">◈</div>
+        <div className="ps-eyebrow">SOURCE MATERIAL · FIRST STEP</div>
+        <h2>{sourceAnalyzed ? "原著资料已加入项目" : sourceFileName ? "资料已准备就绪" : "从原著资料开始建立故事认知"}</h2>
+        <p>{sourceAnalyzed ? "当前为模拟解析结果。后续可在此查看章节结构、人物线索和故事理解成果。" : "上传小说或故事文档，作为后续理解分析与改编规划的基础。也可以先浏览空项目，稍后再补充。"}</p>
+        {sourceFileName && <div className="ps-source-selected-file"><span>文</span><div><b>{sourceFileName}</b><small>{sourceAnalyzed ? "已加入项目资料（模拟）" : "文件已选择，尚未开始解析"}</small></div><button onClick={() => { setSourceFileName(""); setSourceAnalyzed(false); }}>移除</button></div>}
+        {!sourceFileName && <label className="ps-source-upload"><span>＋</span><b>选择原著文件</b><small>支持 TXT、DOCX、PDF</small><input type="file" accept=".txt,.doc,.docx,.pdf" onChange={(e) => { setSourceFileName(e.target.files?.[0]?.name || ""); setSourceAnalyzed(false); }} /></label>}
+        <div className="ps-source-onboarding-actions">
+          {sourceFileName && !sourceAnalyzed && <button className="ps-button primary" onClick={() => { setSourceAnalyzed(true); announce("原著资料已加入项目，解析结果为模拟展示，未上传文件"); }}>开始理解分析 →</button>}
+          <button className="ps-button" onClick={() => announce("你可以稍后从原著理解阶段继续导入资料")}>{sourceFileName ? "稍后处理" : "暂时跳过"}</button>
+        </div>
+        <div className="ps-source-disclaimer">原型模拟：文件仅在当前浏览器选择，不会上传服务器；分析内容为演示数据。</div>
+      </div>
+      <aside className="ps-source-onboarding-aside">
+        <div className="ps-source-step"><i>01</i><span><b>导入原著</b><small>小说正文、故事文档</small></span></div>
+        <div className="ps-source-step"><i>02</i><span><b>理解故事</b><small>梗概、人物、世界观、冲突</small></span></div>
+        <div className="ps-source-step"><i>03</i><span><b>形成成果</b><small>供改编规划阶段查看和引用</small></span></div>
+        <div className="ps-source-next"><small>下一阶段</small><b>改编规划</b><span>原著理解成果将成为改编依据</span><button onClick={() => changeStage("adaptation")}>查看阶段入口 →</button></div>
+      </aside>
+    </div>
+  ) : (
+
     <>
       <div className="ps-summary-grid">
         <div className="ps-summary-card"><span>原著资料</span><b>1 份</b><small>已导入完整原著</small></div>

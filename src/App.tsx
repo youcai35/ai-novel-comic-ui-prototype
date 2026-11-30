@@ -106,6 +106,7 @@ function routeHash(r: Route): string {
 export default function App() {
   const [route, setRoute] = useState<Route>(parseHash);
   const [projects, setProjects] = useState(initialProjects);
+  const [emptyProjectNames, setEmptyProjectNames] = useState<string[]>([]);
   const [projectSearch, setProjectSearch] = useState("");
   const [projectStatusFilter, setProjectStatusFilter] = useState("全部项目");
   const [activeProjectMenu, setActiveProjectMenu] = useState<string | null>(null);
@@ -171,6 +172,7 @@ export default function App() {
   const handleCreateProject = (data: NewProjectData) => {
     const created = { name: data.name, type: data.genre + " · " + (data.episodes ? data.episodes + " 集规划" : "集数待定"), status: "草稿", progress: 0, updated: "刚刚", owner: "林知远" };
     setProjects((current) => [created, ...current]);
+    setEmptyProjectNames((current) => [...current, data.name]);
     setProjectMode("empty");
     navigate({ workspace: "business", page: "workspace", project: data.name });
     announce("项目已创建，已进入空项目工作台（模拟数据）");
@@ -406,6 +408,7 @@ export default function App() {
                 key={project}
                 stage={stage}
                 projectName={project}
+                isEmptyProject={emptyProjectNames.includes(project)}
                 onStageChange={(next) => navigate({ stage: next })}
                 onNavigate={switchWorkspace}
               />
