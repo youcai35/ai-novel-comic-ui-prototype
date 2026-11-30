@@ -182,6 +182,8 @@ export default function ProductionStages({
   const [assetDraftDescription, setAssetDraftDescription] = useState("");
   const [showAssetCreate, setShowAssetCreate] = useState(false);
   const [assetVersion, setAssetVersion] = useState(2);
+  const [storyboardShots, setStoryboardShots] = useState(() => isEmptyProject ? [] : [...shots]);
+  const [storyboardSaved, setStoryboardSaved] = useState(true);
 
   const current = stageDefinitions.find((item) => item.key === stage)!;
   const scriptEpisodeRows = adaptationEpisodes.length
@@ -534,34 +536,69 @@ export default function ProductionStages({
   };
 
   const renderStoryboard = () => {
-    const activeShot = shots.find((item) => item.id === selectedShot)!;
+    const activeShot = storyboardShots.find((item) => item.id === selectedShot) || storyboardShots[0];
+    const updateShot = (field: "scene" | "size" | "camera" | "duration" | "description", value: string) => {
+      if (!activeShot) return;
+      setStoryboardShots((items) => items.map((item) => item.id === activeShot.id ? { ...item, [field]: value } : item));
+      setStoryboardSaved(false);
+    };
+    const addShot = () => {
+      const id = `S${String(storyboardShots.length + 1).padStart(2, "0")}`;
+      const item = { id, scene: "待选择场景", size: "中景", camera: "固定镜头", duration: "3s", description: "补充本镜头的画面内容与动作。" };
+      setStoryboardShots((items) => [...items, item]);
+      setSelectedShot(id);
+      setStoryboardSaved(false);
+    };
+    const moveShot = (index: number, offset: number) => {
+      const next = [...storyboardShots];
+      const target = index + offset;
+      if (target < 0 || target >= next.length) return;
+      [next[index], next[target]] = [next[target], next[index]];
+      setStoryboardShots(next);
+      setStoryboardSaved(false);
+    };
+    const removeShot = (id: string) => {
+      const next = storyboardShots.filter((item) => item.id !== id);
+      setStoryboardShots(next);
+      if (selectedShot === id) setSelectedShot(next[0]?.id || "");
+      setStoryboardSaved(false);
+      announce("镜头已移除（模拟），可通过新增镜头恢复");
+    };
+    if (!activeShot) return (
+      <div className="ps-script-gate">
+        <div className="ps-source-onboarding-icon">▦</div>
+        <div className="ps-eyebrow">STORYBOARD · SCRIPT REQUIRED</div>
+        <h2>先从已确认剧本建立镜头序列</h2>
+        <p>分镜生产需要承接剧本场景、人物动作和视觉资产引用。当前项目还没有可用的镜头素材。</p>
+        <button className="ps-button primary" onClick={() => changeStage("script")}>返回剧本创作 →</button>
+      </div>
+    );
     return (
       <>
+        <div className="ps-script-upstream"><div><small>分镜依据</small><b>{currentEpisode.name} · {currentEpisode.title} · 剧本场景结构</b><span>镜头序列将引用对应剧本场景与视觉资产版本</span></div><button className="ps-link" onClick={() => changeStage("script")}>查看剧本 →</button></div>
         <div className="ps-script-toolbar">
-          <div className="ps-episode-tabs">{episodes.map((item) => <button key={item.id} className={episode === item.id ? "active" : ""} onClick={() => setEpisode(item.id)}>{item.name}</button>)}</div>
-          <div className="ps-toolbar-actions"><Badge tone="info">镜头 12 / 36</Badge><button className="ps-button" onClick={() => openModal("分镜版本历史")}>版本历史</button><button className="ps-button primary" onClick={() => announce("分镜草稿已保存（模拟）")}>保存分镜</button></div>
+          <div className="ps-episode-tabs">{scriptEpisodeRows.map((item) => <button key={item.id} className={episode === item.id ? "active" : ""} onClick={() => setEpisode(item.id)}>{item.name}</button>)}</div>
+          <div className="ps-toolbar-actions"><Badge tone={storyboardSaved ? "success" : "warning"}>{storyboardSaved ? "已保存 · 模拟" : "有未保存修改"}</Badge><button className="ps-button" onClick={() => openModal("分镜版本历史")}>版本历史</button><button className="ps-button primary" onClick={() => { setStoryboardSaved(true); announce("分镜草稿已保存（模拟）"); }}>保存分镜</button></div>
         </div>
         <div className="ps-storyboard-layout">
           <Panel title="镜头列表" eyebrow="SHOT LIST" className="ps-shot-list">
-            {shots.map((shot) => <button key={shot.id} className={`ps-shot-item ${selectedShot === shot.id ? "active" : ""}`} onClick={() => setSelectedShot(shot.id)}><div className="ps-shot-thumb"><span>{shot.id}</span></div><div><b>{shot.id} · {shot.scene}</b><small>{shot.size} · {shot.duration}</small></div></button>)}
-            <button className="ps-add-row" onClick={() => openModal("新增镜头")}>＋ 新增镜头</button>
+            {storyboardShots.map((shot, index) => <div key={shot.id} className={selectedShot === shot.id ? "ps-shot-row active" : "ps-shot-row"}><button className="ps-shot-item" onClick={() => setSelectedShot(shot.id)}><div className="ps-shot-thumb"><span>{shot.id}</span></div><div><b>{shot.id} · {shot.scene}</b><small>{shot.size} · {shot.duration}</small></div></button><div className="ps-shot-order"><button disabled={index === 0} onClick={() => moveShot(index, -1)} title="上移">↑</button><button disabled={index === storyboardShots.length - 1} onClick={() => moveShot(index, 1)} title="下移">↓</button><button onClick={() => removeShot(shot.id)} title="移除镜头">×</button></div></div>)}
+            <button className="ps-add-row" onClick={addShot}>＋ 新增镜头</button>
           </Panel>
           <div className="ps-storyboard-main">
             <Panel title="分镜画布" eyebrow="STORYBOARD CANVAS" action={<div className="ps-canvas-tools"><button onClick={() => announce("缩放比例已调整")}>−</button><span>100%</span><button onClick={() => announce("缩放比例已调整")}>＋</button></div>}>
-              <div className="ps-canvas">
-                <div className="ps-frame"><div className="ps-frame-scene"><span className="ps-moon" /><span className="ps-lamp" /><span className="ps-silhouette" /><span className="ps-ground" /></div><div className="ps-frame-caption">{activeShot.id}　{activeShot.description}</div></div>
-              </div>
-              <div className="ps-storyboard-strip">{shots.map((shot) => <button key={shot.id} className={selectedShot === shot.id ? "active" : ""} onClick={() => setSelectedShot(shot.id)}><span>{shot.id}</span><small>{shot.duration}</small></button>)}</div>
+              <div className="ps-canvas"><div className="ps-frame"><div className="ps-frame-scene"><span className="ps-moon" /><span className="ps-lamp" /><span className="ps-silhouette" /><span className="ps-ground" /></div><div className="ps-frame-caption">{activeShot.id}　{activeShot.description}</div></div></div>
+              <div className="ps-storyboard-strip">{storyboardShots.map((shot) => <button key={shot.id} className={selectedShot === shot.id ? "active" : ""} onClick={() => setSelectedShot(shot.id)}><span>{shot.id}</span><small>{shot.duration}</small></button>)}</div>
             </Panel>
             <Panel title="镜头设计" eyebrow="SHOT DIRECTION">
               <div className="ps-form-grid">
-                <label>景别<select defaultValue={activeShot.size} onChange={(e) => announce("景别已调整为 " + e.target.value)}><option>远景</option><option>全景</option><option>中景</option><option>近景</option><option>特写</option></select></label>
-                <label>运镜<select defaultValue={activeShot.camera} onChange={(e) => announce("运镜已调整为 " + e.target.value)}><option>固定镜头</option><option>缓慢推进</option><option>跟随镜头</option><option>轻微推近</option><option>横向移动</option></select></label>
-                <label>镜头时长<input defaultValue={activeShot.duration} onChange={(e) => announce("时长已调整为 " + e.target.value)} /></label>
-                <label>关联场景<select defaultValue={activeShot.scene} onChange={(e) => announce("关联场景已调整为 " + e.target.value)}><option>旧城街巷</option><option>旧书店</option><option>天台</option></select></label>
+                <label>景别<select value={activeShot.size} onChange={(e) => updateShot("size", e.target.value)}><option>远景</option><option>全景</option><option>中景</option><option>近景</option><option>特写</option></select></label>
+                <label>运镜<select value={activeShot.camera} onChange={(e) => updateShot("camera", e.target.value)}><option>固定镜头</option><option>缓慢推进</option><option>跟随镜头</option><option>轻微推近</option><option>横向移动</option></select></label>
+                <label>镜头时长<input value={activeShot.duration} onChange={(e) => updateShot("duration", e.target.value)} /></label>
+                <label>关联场景<select value={activeShot.scene} onChange={(e) => updateShot("scene", e.target.value)}><option>{activeShot.scene}</option><option>旧城街巷</option><option>旧书店</option><option>天台</option></select></label>
               </div>
-              <label className="ps-field-full">画面描述<textarea defaultValue={activeShot.description} /></label>
-              <button className="ps-button primary" onClick={() => announce("镜头 " + selectedShot + " 设计已保存（模拟）")}>保存镜头设计</button>
+              <label className="ps-field-full">画面描述<textarea value={activeShot.description} onChange={(e) => updateShot("description", e.target.value)} /></label>
+              <button className="ps-button primary" onClick={() => { setStoryboardSaved(true); announce(`镜头 ${activeShot.id} 设计已保存（模拟）`); }}>保存镜头设计</button>
             </Panel>
           </div>
           <Panel title="镜头检查" eyebrow="SHOT CHECK">
@@ -656,7 +693,7 @@ export default function ProductionStages({
       case "delivery": return renderDelivery();
       default: return renderSource();
     }
-  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed, customAssets, assetDescriptions, assetDraftName, assetDraftDescription, showAssetCreate, assetVersion]);
+  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject, adaptationTab, adaptationDirection, adaptationGenre, adaptationAudience, adaptationFormat, adaptationTargetCount, adaptationEpisodes, selectedAdaptationEpisode, adaptationVersion, adaptationSaved, adaptationConfirmed, customAssets, assetDescriptions, assetDraftName, assetDraftDescription, showAssetCreate, assetVersion, storyboardShots, storyboardSaved]);
 
   return (
     <div className="ps-shell">
