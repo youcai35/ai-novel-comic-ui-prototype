@@ -319,6 +319,7 @@ export default function ProductionStages({
       setSelectedAdaptationEpisode(id);
       setAdaptationTab("分集规划");
       setAdaptationSaved(false);
+      setAdaptationConfirmed(false);
     };
     const moveOutline = (index: number, offset: number) => {
       const next = [...adaptationEpisodes];
@@ -361,12 +362,12 @@ export default function ProductionStages({
         {adaptationTab === "改编定位" && <div className="ps-two-col">
           <Panel title="改编定位" eyebrow="ADAPTATION DIRECTION">
             <div className="ps-form-grid">
-              <label>作品类型<input value={adaptationGenre} onChange={(e) => { setAdaptationGenre(e.target.value); setAdaptationSaved(false); }} /></label>
-              <label>目标受众<input value={adaptationAudience} onChange={(e) => { setAdaptationAudience(e.target.value); setAdaptationSaved(false); }} /></label>
-              <label>内容形式<select value={adaptationFormat} onChange={(e) => { setAdaptationFormat(e.target.value); setAdaptationSaved(false); }}><option>竖屏动态漫</option><option>横屏漫剧</option><option>短篇动态漫</option></select></label>
-              <label>计划集数<input type="number" min="1" max="200" value={adaptationTargetCount} onChange={(e) => { setAdaptationTargetCount(e.target.value); setAdaptationSaved(false); }} /></label>
+              <label>作品类型<input value={adaptationGenre} onChange={(e) => { setAdaptationGenre(e.target.value); setAdaptationSaved(false); setAdaptationConfirmed(false); }} /></label>
+              <label>目标受众<input value={adaptationAudience} onChange={(e) => { setAdaptationAudience(e.target.value); setAdaptationSaved(false); setAdaptationConfirmed(false); }} /></label>
+              <label>内容形式<select value={adaptationFormat} onChange={(e) => { setAdaptationFormat(e.target.value); setAdaptationSaved(false); setAdaptationConfirmed(false); }}><option>竖屏动态漫</option><option>横屏漫剧</option><option>短篇动态漫</option></select></label>
+              <label>计划集数<input type="number" min="1" max="200" value={adaptationTargetCount} onChange={(e) => { setAdaptationTargetCount(e.target.value); setAdaptationSaved(false); setAdaptationConfirmed(false); }} /></label>
             </div>
-            <label className="ps-field-full">改编核心方向<textarea value={adaptationDirection} onChange={(e) => { setAdaptationDirection(e.target.value); setAdaptationSaved(false); }} /></label>
+            <label className="ps-field-full">改编核心方向<textarea value={adaptationDirection} onChange={(e) => { setAdaptationDirection(e.target.value); setAdaptationSaved(false); setAdaptationConfirmed(false); }} /></label>
             <div className="ps-adaptation-inline-actions"><button className="ps-button primary" onClick={saveVersion}>保存为新版本</button><span>编辑内容暂存在当前原型会话中</span></div>
           </Panel>
           <Panel title="改编原则" eyebrow="CREATIVE PRINCIPLES">
@@ -398,7 +399,7 @@ export default function ProductionStages({
             {adaptationEpisodes.length ? <div className="ps-outline-list">{adaptationEpisodes.map((item, index) => <div key={item.id} className={selectedAdaptationEpisode === item.id ? "ps-outline-item active" : "ps-outline-item"}><button className="ps-outline-select" onClick={() => setSelectedAdaptationEpisode(item.id)}><span>{String(index + 1).padStart(2, "0")}</span><b>{item.title}</b><small>{item.event || "尚未填写核心事件"}</small><Badge tone={item.status === "已确认" ? "success" : item.status === "待确认" ? "info" : "neutral"}>{item.status}</Badge></button><div className="ps-outline-order"><button disabled={index === 0} onClick={() => moveOutline(index, -1)} title="上移">↑</button><button disabled={index === adaptationEpisodes.length - 1} onClick={() => moveOutline(index, 1)} title="下移">↓</button><button onClick={() => removeOutline(item.id)} title="移除分集">×</button></div></div>)}</div> : <EmptyState title="还没有分集规划" description="可以先创建规划草稿；原著资料补充后，再完善每集事件和结尾钩子。" action="新增第一集" onAction={addOutline} />}
           </Panel>
           <Panel title="分集详情" eyebrow="OUTLINE DETAIL">
-            {selectedOutline ? <><div className="ps-outline-detail-head"><Badge tone="info">{adaptationEpisodes.findIndex((item) => item.id === selectedOutline.id) + 1} / {adaptationEpisodes.length} 集</Badge><span>编辑即形成未保存修改</span></div><label>分集标题<input value={selectedOutline.title} onChange={(e) => updateOutline("title", e.target.value)} /></label><label>核心事件<textarea value={selectedOutline.event} onChange={(e) => updateOutline("event", e.target.value)} /></label><label>结尾钩子<textarea value={selectedOutline.hook} onChange={(e) => updateOutline("hook", e.target.value)} /></label><div className="ps-adaptation-inline-actions"><button className="ps-button" onClick={() => setAdaptationEpisodes((items) => items.map((item) => item.id === selectedOutline.id ? { ...item, status: "待确认" } : item))}>标记待确认</button><button className="ps-button primary" onClick={() => { setAdaptationEpisodes((items) => items.map((item) => item.id === selectedOutline.id ? { ...item, status: "已确认" } : item)); setAdaptationSaved(false); }}>确认本集大纲</button></div></> : <EmptyState title="选择一集开始编辑" description="在左侧选择分集，或新增一集开始规划。" />}
+            {selectedOutline ? <><div className="ps-outline-detail-head"><Badge tone="info">{adaptationEpisodes.findIndex((item) => item.id === selectedOutline.id) + 1} / {adaptationEpisodes.length} 集</Badge><span>编辑即形成未保存修改</span></div><label>分集标题<input value={selectedOutline.title} onChange={(e) => updateOutline("title", e.target.value)} /></label><label>核心事件<textarea value={selectedOutline.event} onChange={(e) => updateOutline("event", e.target.value)} /></label><label>结尾钩子<textarea value={selectedOutline.hook} onChange={(e) => updateOutline("hook", e.target.value)} /></label><div className="ps-adaptation-inline-actions"><button className="ps-button" onClick={() => { setAdaptationEpisodes((items) => items.map((item) => item.id === selectedOutline.id ? { ...item, status: "待确认" } : item)); setAdaptationSaved(false); setAdaptationConfirmed(false); }}>标记待确认</button><button className="ps-button primary" onClick={() => { setAdaptationEpisodes((items) => items.map((item) => item.id === selectedOutline.id ? { ...item, status: "已确认" } : item)); setAdaptationSaved(false); setAdaptationConfirmed(false); }}>确认本集大纲</button></div></> : <EmptyState title="选择一集开始编辑" description="在左侧选择分集，或新增一集开始规划。" />}
           </Panel>
         </div>}
         <div className="ps-adaptation-footer">
