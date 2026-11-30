@@ -318,6 +318,9 @@ export default function ProductionStages({
     const assetItems = assetTab === "角色" ? characters : assetTab === "场景" ? scenes : props;
     return (
       <>
+        <Panel title="视觉资产提取 Skill" eyebrow="PROFESSIONAL CAPABILITY" action={<button className="ps-button" onClick={() => onNavigate?.("capability")}>查看 Skill 配置 →</button>}>
+          <div className="ps-asset-skill-intro"><div><b>统一识别人物、场景与道具</b><p>提取能力负责从故事内容中识别和整理资产；下方资产库负责人工确认、版本管理与后续复用。视觉生成属于后续独立环节。</p></div><button className="ps-button primary" onClick={() => announce("视觉资产提取任务为模拟交互，尚未连接独立提取执行链")}>开始提取（模拟）</button></div>
+        </Panel>
         <div className="ps-summary-grid">
           <div className="ps-summary-card"><span>角色资产</span><b>18</b><small>3 个核心角色</small></div>
           <div className="ps-summary-card"><span>场景资产</span><b>26</b><small>主要场景已整理</small></div>
