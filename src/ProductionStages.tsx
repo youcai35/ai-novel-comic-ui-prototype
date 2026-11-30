@@ -504,7 +504,7 @@ export default function ProductionStages({
       case "delivery": return renderDelivery();
       default: return renderSource();
     }
-  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal]);
+  }, [stage, episode, selectedChapter, sceneIndex, assetTab, selectedAsset, selectedShot, selectedJob, selectedReview, reviewStatuses, search, filter, editorText, prompt, showModal, sourceFileName, sourceAnalyzed, isEmptyProject]);
 
   return (
     <div className="ps-shell">
